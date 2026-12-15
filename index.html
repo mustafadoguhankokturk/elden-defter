@@ -970,7 +970,7 @@ function parseDokum(lines){
   }
   return out;
 }
-const titleTr=t=>String(t).split(/(\s+)/).map(w=>(/[ÇĞİÖŞÜçğıöşü]/.test(w)?lo(w):w.toLowerCase())).join('').replace(/(^|[\s./-])([a-zçğıöşü])/g,(m,a,b)=>a+b.toLocaleUpperCase('tr'));
+const titleTr=t=>(/[ÇĞİÖŞÜçğıöşü]/.test(String(t))?lo(t):String(t).toLowerCase()).replace(/(^|[\s./-])([a-zçğıöşü])/g,(m,a,b)=>a+b.toLocaleUpperCase('tr'));
 /*DOC_START*/
 const AYL3=['ocak','şubat','mart','nisan','mayıs','haziran','temmuz','ağustos','eylül','ekim','kasım','aralık'];
 const JUNKROW=/^\s*\*{2,}|\*{3}\s*$|HARCAMALARINIZ|HARCAMALAR\b|PROGRAM ORTAK|^D[İI]ĞER$|^TOPLAM|^\d{4}\s?\d{0,2}\*{2,}[\d*\s]*(?!.*ATM)[A-ZÇĞİÖŞÜ]|numaralı sanal|^Sayfa\b|^bosluk$|Dönem İçi İşlemler/i;
