@@ -535,6 +535,21 @@ const lsGet=k=>{try{return localStorage.getItem(LKEY+'.'+k)}catch(e){return null
 const lsSet=(k,v)=>{try{localStorage.setItem(LKEY+'.'+k,v)}catch(e){}};
 
 /* entry */
+const fold=s=>lo(s).replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+function osa(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;const d=[];for(let i=0;i<=m;i++){d[i]=[i];for(let j=1;j<=n;j++)d[i][j]=i?0:j}
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]}
+const wlim=w=>w.length<=3?0:w.length<=6?1:2;
+function wordsClose(a,b){if(a.length!==b.length)return -1;let t=0;for(let i=0;i<a.length;i++){const d=osa(a[i],b[i]);if(d>wlim(b[i]))return -1;t+=d}return t}
+function fuzzyPick(name,list){
+  if(!name||!list.length)return name;
+  const f=fold(name);if(!f)return name;
+  const ex=list.find(x=>fold(x)===f);if(ex)return ex;
+  const fw=f.split(' ');let best=null,bd=99,tie=false;
+  for(const k of list){const d=wordsClose(fw,fold(k).split(' '));if(d<0)continue;if(d<bd){bd=d;best=k;tie=false}else if(d===bd)tie=true}
+  if(best&&!tie)return best;
+  if(fw.length===1){const c=list.filter(k=>{const w=fold(k).split(' ');return w.length>1&&osa(fw[0],w[0])<=wlim(w[0])});if(c.length===1)return c[0]}
+  return name;
+}
 function amtOf(s){
   s=String(s||'').trim();if(!s)return 0;
   const t=s.replace(/\s/g,'');
@@ -648,7 +663,8 @@ function fillFromText(){
   const text=$('q').value;
   const r=parse(text,known());
   if(!touched.has('kind')){kind=r.kasa?'kasa':r.gelecek?'is':'odeme';$('fType').value=kind}
-  const vals={kisi:r.kisi||'',tutar:r.tutar?nf.format(r.tutar):'',para:r.para||'TL',odeme:r.odeme||'Nakit',santiye:r.santiye||'',tarih:r.tarih||today(),not:r.not||'',ad:r.ad||'',vade:r.vade||'',kart:r.kart||''};
+  const kn=known();
+  const vals={kisi:fuzzyPick(r.kisi||'',kn.kisi),tutar:r.tutar?nf.format(r.tutar):'',para:r.para||'TL',odeme:r.odeme||'Nakit',santiye:fuzzyPick(r.santiye||'',kn.santiye),tarih:r.tarih||today(),not:r.not||'',ad:r.ad||'',vade:r.vade||'',kart:r.kart||''};
   for(const k in F)if(!touched.has(k))F[k].value=vals[k];
   if(!touched.has('yon'))setYon(r.yon||null);
   autoLink();card();
@@ -689,7 +705,7 @@ function save(){
   if(kind==='is'){
     const old=editIsId?isler.get(editIsId):null;
     const id=editIsId||('j'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
-    const j={...(old||{}),id,ad:F.ad.value.trim()||[F.santiye.value.trim(),F.not.value.trim()].filter(Boolean).join(' ')||'İş',kisi:cap(F.kisi.value.trim()),yon,toplam:t,para:F.para.value,santiye:F.santiye.value.trim(),tarih:F.tarih.value||today(),ham:old?old.ham||'':$('q').value.trim(),ts:old?old.ts:Date.now(),kapali:old?!!old.kapali:false};
+    const j={...(old||{}),id,ad:F.ad.value.trim()||[F.santiye.value.trim(),F.not.value.trim()].filter(Boolean).join(' ')||'İş',kisi:fuzzyPick(cap(F.kisi.value.trim()),known().kisi),yon,toplam:t,para:F.para.value,santiye:F.santiye.value.trim(),tarih:F.tarih.value||today(),ham:old?old.ham||'':$('q').value.trim(),ts:old?old.ts:Date.now(),kapali:old?!!old.kapali:false};
     isler.set(id,j);const ok=saveIs();push('j',id);
     const wasEdit=!!editIsId;resetForm();$('q').blur();
     if(wasEdit&&jobDet===id){render()}else{goTab('isler');render()}
@@ -698,10 +714,10 @@ function save(){
   const old=editId?recs.get(editId):null;
   const lj=link?isler.get(link):null;
   const id=editId||(Date.now().toString(36)+Math.random().toString(36).slice(2,7));
-  const r={id,tarih:F.tarih.value||today(),kisi:cap(F.kisi.value.trim()||(lj?lj.kisi||'':'')),tutar:t,para:F.para.value,yon,odeme:F.odeme.value,santiye:F.santiye.value.trim()||(lj?lj.santiye||'':''),not:F.not.value.trim(),ham:old?old.ham||'':$('q').value.trim(),ts:old?old.ts:Date.now(),guncel:Date.now(),isId:lj?lj.id:''};
+  const r={id,tarih:F.tarih.value||today(),kisi:fuzzyPick(cap(F.kisi.value.trim()||(lj?lj.kisi||'':'')),known().kisi),tutar:t,para:F.para.value,yon,odeme:F.odeme.value,santiye:F.santiye.value.trim()||(lj?lj.santiye||'':''),not:F.not.value.trim(),ham:old?old.ham||'':$('q').value.trim(),ts:old?old.ts:Date.now(),guncel:Date.now(),isId:lj?lj.id:''};
   if(isCek(r)){r.vade=F.vade.value||'';r.durum=old&&old.durum?old.durum:'bekliyor'}
   if(r.odeme==='Kart'){r.kart=F.kart.value.trim();if(old&&old.ekstreKey)r.ekstreKey=old.ekstreKey}
-  const ks=known().santiye.find(v=>lo(v)===lo(r.santiye));if(ks)r.santiye=ks;
+  r.santiye=fuzzyPick(r.santiye,known().santiye);
   if(lj&&r.not&&lo(lj.ad||'').includes(lo(r.not).replace(/ için$/,'')))r.not='';
   recs.set(id,r);
   const ok=saveLocal();push('r',id);
@@ -1289,7 +1305,7 @@ function ekstreSave(){
     if(l.durum==='yeni'&&l.yon){
       const id=base.toString(36)+i.toString(36)+Math.random().toString(36).slice(2,6);
       const dk=ex.tur==='dokum';
-      const r={id,tarih:l.tarih,kisi:cap(l.kisi.trim()),tutar:l.tutar,para:'TL',yon:l.yon,odeme:dk&&l.tur!=='pos'?'Havale/EFT':'Kart',kart,santiye:l.santiye.trim(),not:titleTr(l.aciklama),ham:'',ts:base+i,guncel:base,isId:'',ekstreKey:l.key};
+      const r={id,tarih:l.tarih,kisi:fuzzyPick(cap(l.kisi.trim()),known().kisi),tutar:l.tutar,para:'TL',yon:l.yon,odeme:dk&&l.tur!=='pos'?'Havale/EFT':'Kart',kart,santiye:l.santiye.trim(),not:titleTr(l.aciklama),ham:'',ts:base+i,guncel:base,isId:'',ekstreKey:l.key};
       const ks=known().santiye.find(v=>lo(v)===lo(r.santiye));if(ks)r.santiye=ks;
       recs.set(id,r);push('r',id);a++;
     }else if(l.durum==='es'){const r=recs.get(l.rid);if(r){r.ekstreKey=l.key;if(!r.kart&&kart)r.kart=kart;push('r',r.id);m++}}
