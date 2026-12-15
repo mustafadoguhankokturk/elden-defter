@@ -266,6 +266,17 @@ nav.tabs button{font-size:16px;padding:0 2px}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 12px 12px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:9;font-size:16px}
 #toast button{background:var(--or);color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:600}
 </style>
+<style>
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 30px rgba(0,0,0,.2);border-radius:18px 18px 0 0;padding:18px 16px 24px}
+#sheet p{margin:0 0 12px;font-size:16px}
+#sheet .two a,#sheet .two button{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 10px;min-height:52px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none}
+#sheet .wa{background:#25d366;color:#08311a;border:0}
+#rep{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto}
+#rep .top{background:var(--band);padding:28px 0 18px}#rep h1{font-size:28px;margin:0}#rep .top p{margin:4px 0 0}
+#rep pre{white-space:pre-wrap;font:15px/1.5 system-ui,sans-serif;background:var(--card);border-radius:14px;padding:14px;margin:14px 0}
+</style>
+<div id="sheet" hidden><div class="w"><p id="shMsg">Rapor linki hazır.</p><div class="two"><a class="wa" id="shWa" href="#" target="_blank" rel="noopener">WhatsApp’ta gönder</a><button class="btn ghost" id="shCopy">Kopyala</button></div><button class="back" id="shX" style="margin-top:8px">Kapat</button></div></div>
+<div id="rep" hidden><div class="top"><div class="w"><h1>Elden defter raporu</h1><p id="repT"></p></div></div><div class="w" id="repB" style="padding-bottom:60px"><p class="empty">Rapor açılıyor…</p></div></div>
 <div id="toast" role="status" hidden><span id="tMsg"></span><button id="tAct" hidden>Geri al</button></div>
 
 <script>
@@ -823,7 +834,7 @@ function render(){
      +'<div class="tw"><div class="o"><span>Verilen</span><b>'+esc(fmtSide(rs,'o'))+'</b></div><div class="i"><span>Alınan</span><b>'+esc(fmtSide(rs,'i'))+'</b></div></div>'
      +'<p class="note">'+esc(perLabel())+' · '+list.length+' kayıt</p>';
     if(list.length){
-      h+='<div class="btns"><button class="btn main" data-a="tablo">Tabloyu göster</button><button class="btn ghost" data-a="xlsx">Excel dosyası gönder</button><button class="btn ghost" data-a="wa">Yazılı özet gönder</button></div><p class="note" style="font-size:13px">Göndermek için açılan listeden WhatsApp’ı, sonra kişiyi seçin.</p>';
+      h+='<div class="btns"><button class="btn main" data-a="tablo">Tabloyu göster</button><button class="btn ghost" data-a="xlsx">Excel dosyası gönder</button><button class="btn ghost" data-a="wa">Yazılı özet gönder</button></div><p class="note" style="font-size:13px">Göndermek için açılan listeden WhatsApp’ı, sonra kişiyi seçin. Telefonunuz dosya gönderemiyorsa bir rapor linki gider; linke dokunan tabloyu görür ve Excel olarak indirir.</p>';
       h+='<h3>Kişilere göre</h3>'+(personRows(list,'kisi')||'<p class="note">İsim yazılmamış.</p>');
       if(list.some(r=>r.santiye))h+='<h3>Şantiyelere göre</h3>'+personRows(list,'santiye');
       const ms=grp(list,r=>r.tarih.slice(0,7)).sort((a,b)=>b.name.localeCompare(a.name));
@@ -886,19 +897,57 @@ function makeCsv(){
   return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
 }
 const fname=()=>('Elden defter '+perLabel()).replace(/[()]/g,'').replace(/[^\p{L}\p{N} ._-]/gu,'-').replace(/\s+/g,' ').trim();
+const b64url=u=>b64(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64url=t=>ub64(t.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((t.length+3)%4));
+async function makeReportLink(xblob){
+  const raw=crypto.getRandomValues(new Uint8Array(32)),id=hex(crypto.getRandomValues(new Uint8Array(16)));
+  const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+  const list=inRange().slice().reverse();
+  const snap={t:perLabel(),n:fname(),o:reportText().replace(/\*/g,''),x:b64(await xblob.arrayBuffer()),
+    rows:list.map(r=>[dShort(r.tarih),r.kisi||'',r.yon==='o'?money(r.tutar,r.para):'',r.yon==='i'?money(r.tutar,r.para):'',((isler.get(r.isId)||{}).ad)||r.santiye||'',[r.odeme!=='Nakit'?r.odeme+(r.vade?' '+dShort(r.vade):''):'',r.not].filter(Boolean).join(', ')]),
+    to:fmtSide(sums(list),'o'),ti:fmtSide(sums(list),'i')};
+  await api(DBU+'/p/'+id+'.json','PUT',{...(await enc(snap,k)),t:{'.sv':'timestamp'}});
+  return appUrl()+'#rapor='+id+'.'+b64url(raw);
+}
+function showSheet(text){
+  $('shMsg').textContent='Rapor linki hazır. WhatsApp’ta kişiyi seçip gönderin; linke dokunan tabloyu görür ve Excel olarak indirebilir.';
+  $('shWa').href='https://wa.me/?text='+encodeURIComponent(text);
+  $('shCopy').onclick=()=>copy(text);$('shX').onclick=()=>{$('sheet').hidden=true};
+  $('sheet').hidden=false;
+}
 async function sendExcel(){
   const mobile=/android|iphone|ipad|ipod/i.test(navigator.userAgent),name=fname(),title='Elden defter raporu';
   const x=makeXlsx(),fx=new File([x],name+'.xlsx',{type:x.type});
   if(mobile&&navigator.canShare){
-    try{
-      if(navigator.canShare({files:[fx]})){await navigator.share({files:[fx],title});return}
-      const fc=new File([makeCsv()],name+'.csv',{type:'text/csv'});
-      if(navigator.canShare({files:[fc]})){await navigator.share({files:[fc],title});return}
-    }catch(e){if(e&&e.name==='AbortError')return}
+    try{if(navigator.canShare({files:[fx]})){await navigator.share({files:[fx],title});return}}
+    catch(e){if(e&&e.name==='AbortError')return}
   }
-  if(mobile&&navigator.share){toast('Bu telefon dosya göndermeye izin vermiyor, yazılı özet gönderiliyor');await shareText(reportText());return}
+  if(mobile&&S){
+    toast('Rapor linki hazırlanıyor…');
+    let link;try{link=await makeReportLink(x)}catch(e){toast(e.perm?'Veritabanı izinleri güncel değil (Firebase → Rules).':'Rapor linki için internet gerekli.');return}
+    const text='Elden defter raporu · '+perLabel()+'\n'+link+'\n\nLinke dokununca tablo açılır, Excel olarak da indirilebilir.';
+    $('toast').hidden=true;
+    if(navigator.share){try{await navigator.share({text,title});return}catch(e){if(e&&e.name==='AbortError')return}}
+    showSheet(text);return;
+  }
   const u=URL.createObjectURL(x);const a=document.createElement('a');a.href=u;a.download=name+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   toast('Excel dosyası indirildi (İndirilenler klasörü)');
+}
+async function showReport(id,kb){
+  $('rep').hidden=false;$('gate').hidden=true;
+  try{
+    const k=await crypto.subtle.importKey('raw',unb64url(kb),'AES-GCM',false,['decrypt']);
+    const res=await fetch(DBU+'/p/'+id+'.json');if(!res.ok)throw 0;const v=await res.json();if(!v)throw 0;
+    const d=await dec(v,k);
+    $('repT').textContent=d.t;
+    $('repB').innerHTML='<div class="btns" style="margin-top:16px"><button class="btn main" id="repX">Excel olarak indir</button></div>'
+      +'<pre>'+esc(d.o)+'</pre>'
+      +'<h3>Kayıtlar</h3><div class="xl"><table><thead><tr><th>Tarih</th><th>Kişi</th><th class="n">Verilen</th><th class="n">Alınan</th><th>Şantiye / iş</th><th>Not</th></tr></thead><tbody>'
+      +d.rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td class="n o">'+esc(r[2])+'</td><td class="n i">'+esc(r[3])+'</td><td>'+esc(r[4])+'</td><td>'+esc(r[5])+'</td></tr>').join('')
+      +'</tbody><tfoot><tr><td colspan="2">TOPLAM</td><td class="n o">'+esc(d.to)+'</td><td class="n i">'+esc(d.ti)+'</td><td colspan="2"></td></tr></tfoot></table></div>'
+      +'<p class="tip">Bu rapor Elden defter uygulamasıyla hazırlandı.</p>';
+    $('repX').onclick=()=>{const blob=new Blob([ub64(d.x)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=(d.n||'Elden defter raporu')+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+  }catch(e){$('repB').innerHTML='<p class="empty">Rapor açılamadı. Link eksik kopyalanmış olabilir ya da internet bağlantısı yok.</p>'}
 }
 async function shareFile(blob,name,title){
   const file=new File([blob],name,{type:blob.type});
@@ -1234,6 +1283,8 @@ $('kGo').onclick=async()=>{
 };
 $('kRes').addEventListener('click',e=>{const cp=e.target.closest('button[data-copy]');if(cp){copy(cp.dataset.copy);return}const sh=e.target.closest('button[data-share]');if(sh)shareText(sh.dataset.share)});
 async function boot(){
+  const rp=location.hash.match(/^#rapor=([0-9a-f]{32})\.([A-Za-z0-9_-]+)$/);
+  if(rp){$('inst').hidden=true;return showReport(rp[1],rp[2])}
   if(location.hash==='#kur'){history.replaceState(null,'',location.pathname+location.search);$('gForm').hidden=true;$('kur').hidden=false;showGate('');return}
   const m=location.hash.match(/^#gir=(.+)$/);
   let sess=null;try{sess=JSON.parse(localStorage.getItem(LKEY+'.oturum')||'null')}catch(e){}
