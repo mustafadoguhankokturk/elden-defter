@@ -162,7 +162,7 @@ header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
       <label id="lT"><span id="lTt">Tutar</span><span class="amt"><input id="fT" inputmode="decimal" autocomplete="off"><select id="fP" aria-label="Para birimi"><option value="TL">₺</option><option value="USD">$</option><option value="EUR">€</option></select></span></label>
       <label id="lO">Nasıl ödendi<select id="fO"><option>Nakit</option><option>Havale/EFT</option><option>Çek</option><option>Senet</option><option>Kart</option><option>Diğer</option></select></label>
       <label id="lV">Vade tarihi<input id="fV" type="date"></label>
-      <label id="lC">Hangi kart (isteğe bağlı)<input id="fC" list="dlC" autocomplete="off" placeholder="Örn: İş Bankası"></label>
+      <label id="lC">Hangi banka / kart (isteğe bağlı)<input id="fC" list="dlC" autocomplete="off" placeholder="Örn: İş Bankası"></label>
       <label id="lS">Şantiye / iş (isteğe bağlı)<input id="fS" list="dlS" autocomplete="off" placeholder="Örn: Kartal şantiye"></label>
       <label id="lD">Tarih<input id="fD" type="date"></label>
       <label id="lN">Not (isteğe bağlı)<input id="fN" autocomplete="off" placeholder="Örn: çimento parası"></label>
@@ -619,7 +619,7 @@ function card(){
   $('cLink').innerHTML=lh;
   $('fields').hidden=!open;
   $('lY').hidden=!!(editId||editIsId);
-  $('lA').hidden=!isK;$('lO').hidden=isK;$('lS').hidden=isK;$('lN').hidden=isK;$('lV').hidden=isK||!cek;$('lC').hidden=isK||F.odeme.value!=='Kart';$('lK').hidden=false;$('lD').hidden=false;
+  $('lA').hidden=!isK;$('lO').hidden=isK;$('lS').hidden=isK;$('lN').hidden=isK;$('lV').hidden=isK||!cek;$('lC').hidden=isK||(F.odeme.value!=='Kart'&&F.odeme.value!=='Havale/EFT');$('lK').hidden=false;$('lD').hidden=false;
   $('lTt').textContent=isK?'Toplam tutar':'Tutar';
   $('fix').hidden=open;
   $('act2').hidden=!editId&&!editIsId&&!open;
@@ -736,7 +736,7 @@ function toast(msg,undo){
 /* views */
 function rowH(r){
   const jb=r.isId?isler.get(r.isId):null;
-  const meta=[r.yon==='i'?'Alındı':'Verildi',r.odeme+(r.kart?' ('+r.kart+')':'')+(r.ekstreKey?' ✓ ekstrede':'')+(isCek(r)&&r.vade?' (vade '+dShort(r.vade)+(r.durum==='tamam'?(r.yon==='o'?', ödendi ✓':', tahsil edildi ✓'):'')+')':''),jb?jb.ad:r.santiye,r.not].filter(Boolean).map(esc).join(' · ');
+  const meta=[r.yon==='i'?'Alındı':'Verildi',r.odeme+(r.kart?' ('+r.kart+')':'')+(r.ekstreKey?(r.odeme==='Kart'?' ✓ ekstrede':' ✓ dökümde'):'')+(isCek(r)&&r.vade?' (vade '+dShort(r.vade)+(r.durum==='tamam'?(r.yon==='o'?', ödendi ✓':', tahsil edildi ✓'):'')+')':''),jb?jb.ad:r.santiye,r.not].filter(Boolean).map(esc).join(' · ');
   return '<button class="row" data-id="'+esc(r.id)+'"><span class="dot '+r.yon+'" aria-hidden="true">'+(r.yon==='i'?'↓':'↑')+'</span><span><span class="t">'+esc(r.kisi||r.not||'İsimsiz')+'</span><br><span class="m">'+meta+'</span></span><span class="a '+r.yon+'">'+esc(money(r.tutar,r.para))+'</span></button>';
 }
 function byDay(list){
@@ -871,7 +871,7 @@ function render(){
       h+='<div class="tw"><div class="o"><span>Ödenecek</span><b>'+esc(f(so))+'</b></div><div class="i"><span>Tahsil edilecek</span><b>'+esc(f(si))+'</b></div></div>'+cb.map(cekRow).join('')}
     else h+='<p class="tip">Çek ya da senet verdiğinizde veya aldığınızda vadesini yazın, burada takip edilir. Örnek: <i>betoncuya 200 bin çek verdim, vadesi 15 şubat</i></p>';
     const bt=+(lsGet('bak')||0);
-    h+='<h3>Kredi kartı ekstresi</h3><p class="tip" style="margin-top:4px">Bankanın gönderdiği PDF ekstreyi yükleyin. Harcamalar çıkarılır, kartla yazdığınız ödemelerle eşleştirilir; kalanları siz düzenleyip deftere eklersiniz.</p><div class="btns"><button class="btn ghost" data-a="ekstre">Ekstre yükle (PDF)</button></div>';
+    h+='<h3>Banka ekstresi ve hesap dökümü</h3><p class="tip" style="margin-top:4px">Bankanın gönderdiği kredi kartı ekstresini ya da hesap dökümünü (PDF) yükleyin. Hareketler çıkarılır, yazdığınız kart ve havale kayıtlarıyla eşleştirilir; kalanları siz düzenleyip deftere eklersiniz.</p><div class="btns"><button class="btn ghost" data-a="ekstre">Ekstre / hesap dökümü yükle (PDF)</button></div>';
     if(S)h+='<div class="btns" style="margin-top:30px"><button class="btn ghost" data-a="cihaz">Şifre ve cihazlar</button></div>';
     h+='<div class="bk"><h3>Defteriniz</h3><p>'+(S?'Kayıtlar şifreyle kilitlenip internette saklanır, şifreyi bilen cihazlarınızda kendiliğinden eşitlenir. Şifreyi bilmeyen kimse göremez.':'Kayıtlar sadece bu telefonda durur.')+' İsterseniz ayrıca yedek dosyası alabilirsiniz.'+(bt?' Son yedek: '+esc(new Date(bt).toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))+'.':'')+'</p><div class="two"><button data-a="bak">Yedek al</button><button data-a="imp">Yedeği geri yükle</button></div>'+(S?'<button class="lnk" data-a="out" style="margin-top:10px;border:0;background:none;color:var(--red);min-height:44px;padding:0">'+(outArm?'Çıkmak için tekrar dokunun':'Bu cihazda defterden çık')+'</button>':'')+'</div>';
   }
@@ -912,19 +912,76 @@ function parseEkstre(lines){
   }
   return out;
 }
+function docType(full){
+  const f=lo(full),sc=a=>a.reduce((n,w)=>n+(f.includes(w)?1:0),0);
+  const e=sc(['hesap özeti','ekstre','dönem borcu','asgari','son ödeme tarihi','kart limiti','maximum','bonus','world','axess']);
+  const d=sc(['hesap hareket','hesap döküm','hesap dökümü','bakiye','iban','devir','borç','alacak']);
+  return d>e?'dokum':'ekstre';
+}
+const KEYW=/\b(GELEN|G[İI]DEN|G[ÖO]NDER[İI]LEN|EFT|FAST|HAVALE|SWIFT|[İI]ŞLEM[İI]?|POS|HARCAMA|SORGU\S*|REF\S*|NO:?\S*|AÇIKLAMA:?|ŞUBE\S*)\b/gi;
+function nameGuess(desc){
+  let t=desc.replace(/[-–:/]/g,' ').replace(KEYW,' ').replace(/\b(LTD|ŞT[İI]|STI|A\.?Ş\.?|SAN|T[İI]C|İNŞ|INS)\b\.?/gi,' ').replace(/\d[\d*.,]*/g,' ').replace(/\s+/g,' ').trim();
+  const w=t.split(' ').filter(x=>x.length>1).slice(0,2);
+  return w.length?titleTr(w.join(' ')):'';
+}
+function parseDokum(lines){
+  const rows=[];
+  for(const ln of lines){
+    let dm=ln.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})/),tarih=null,dEnd=0;
+    if(dm&&+dm[2]>=1&&+dm[2]<=12&&+dm[1]>=1&&+dm[1]<=31){tarih=(dm[3].length===2?'20'+dm[3]:dm[3])+'-'+pad(dm[2])+'-'+pad(dm[1]);dEnd=dm.index+dm[0].length}
+    else{const m2=lo(ln).match(/(\d{1,2})\s+(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)\s+(\d{4})/);if(m2){tarih=m2[3]+'-'+pad(AYL2.indexOf(m2[2])+1)+'-'+pad(m2[1]);dEnd=m2.index+m2[0].length}}
+    if(!tarih)continue;
+    const am=[...ln.matchAll(/([-+])?\s?(\d{1,3}(?:\.\d{3})*,\d{2})(?:\s*(?:TL|₺|TRY))?(?:\s*([-+]))?/g)].filter(m=>m.index>=dEnd);
+    if(!am.length)continue;
+    const num=m=>parseFloat(m[2].replace(/\./g,'').replace(',','.'))*((m[1]==='-'||m[3]==='-')?-1:1);
+    const tm=am.length>=2?am[am.length-2]:am[0],bak=am.length>=2?num(am[am.length-1]):null;
+    let desc=ln.slice(dEnd,tm.index).replace(/^\s*\d{1,2}:\d{2}(:\d{2})?/,'').replace(/^\s*\d{1,2}[./-]\d{1,2}[./-](\d{4}|\d{2})/,'').replace(/\s{2,}/g,' ').trim();
+    const marker=/^(DEV[İI]R|DEVREDEN|A[ÇC]ILI[ŞS] BAK)/i.test(desc)||!desc;
+    if(am.length===1&&marker){rows.push({marker:true,bakiye:num(tm)});continue}
+    if(marker){rows.push({marker:true,bakiye:bak});continue}
+    if(SKIPL.test(desc)&&!/BAK[İI]YE/i.test(desc))continue;
+    const v=Math.abs(num(tm));if(!(v>0))continue;
+    rows.push({tarih,aciklama:desc,tutar:v,bakiye:bak,sgn:(tm[1]==='-'||tm[3]==='-')?-1:(tm[1]==='+'||tm[3]==='+')?1:0});
+  }
+  const near=(a,b)=>Math.abs(a-b)<0.011;
+  rows.forEach((r,i)=>{
+    if(r.marker||r.sgn||r.bakiye===null)return;
+    for(const o of [rows[i-1],rows[i+1]]){
+      if(!o||o.bakiye===null||o.bakiye===undefined)continue;
+      const older=o===rows[i-1]?o:null,newer=o===rows[i+1]?o:null;
+      if(older){const d=r.bakiye-older.bakiye;if(near(d,r.tutar)){r.sgn=1;break}if(near(d,-r.tutar)){r.sgn=-1;break}}
+      if(newer&&!newer.marker){const d=newer.bakiye-r.bakiye;const d2=r.bakiye-newer.bakiye;
+        if(newer.sgn===0||newer.sgn===undefined){if(near(d2,r.tutar)){r.sgn=1;break}if(near(d2,-r.tutar)){r.sgn=-1;break}}
+        else{if(near(d,newer.sgn*newer.tutar)){}}}
+    }
+  });
+  // descending lists: an older row is the NEXT line; retry with that orientation
+  rows.forEach((r,i)=>{if(r.marker||r.sgn||r.bakiye===null)return;const o=rows[i+1];if(!o||o.marker||o.bakiye===null)return;const d=r.bakiye-o.bakiye;if(near(d,r.tutar))r.sgn=1;else if(near(d,-r.tutar))r.sgn=-1});
+  const out=[];
+  for(const r of rows){
+    if(r.marker)continue;
+    const d=r.aciklama;
+    if(!r.sgn){if(/GELEN|ALACAK|YATIR|MAA[ŞS]|[İI]ADE|TAHS[İI]L/i.test(d))r.sgn=1;else if(/G[İI]DEN|G[ÖO]NDER|[ÖO]DEME|[ÇC]EK[İI]L|ATM|MASRAF|KOM[İI]SYON|BSMV|FATURA|POS|HARCAMA/i.test(d))r.sgn=-1}
+    const kk=/KRED[İI] KART|KART [ÖO]DEME|KK [ÖO]DEME/i.test(d),atm=/\bATM\b|PARA [ÇC]EK/i.test(d),vir=/V[İI]RMAN|HESAPLARIM ARASI|KEND[İI] HESAB/i.test(d),pos=/\bPOS\b|HARCAMA|[İI]NTERNET ALI/i.test(d);
+    out.push({tarih:r.tarih,aciklama:d,tutar:r.tutar,yon:r.sgn>0?'i':r.sgn<0?'o':null,tur:pos?'pos':'havale',atla:kk||atm||vir,neden:kk?'Kredi kartı ödemesi (ekstrede ayrıca var)':atm?'ATM’den nakit çekme':vir?'Kendi hesaplarınız arası':'',kisiOner:/MASRAF|BSMV|KOM[İI]SYON|[ÜU]CRET[İI]/i.test(d)?'Banka masrafı':(/EFT|FAST|HAVALE|GELEN|G[İI]DEN|G[ÖO]NDER|POS/i.test(d))?nameGuess(d):''});
+  }
+  return out;
+}
 const titleTr=t=>lo(t).replace(/(^|[\s./-])([a-zçğıöşü])/g,(m,a,b)=>a+b.toLocaleUpperCase('tr'));
 const dayDiff=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
 function matchEkstre(ex){
   const usedR=new Set();
   for(const l of ex.lines){
-    l.key=hk(lo(ex.kart||'')+'|'+l.tarih+'|'+l.tutar+'|'+l.aciklama);
+    l.key=hk((ex.tur==='dokum'?'d|':'')+lo(ex.kart||'')+'|'+l.tarih+'|'+l.tutar+'|'+(l.yon||'')+'|'+l.aciklama);
     l.kisi=l.kisi||'';l.santiye=l.santiye||'';
     const dup=all().find(r=>r.ekstreKey===l.key);
     if(dup){l.durum='var';l.rid=dup.id;continue}
-    const c=all().filter(r=>r.odeme==='Kart'&&!r.ekstreKey&&!usedR.has(r.id)&&Math.abs(r.tutar-l.tutar)<0.01&&r.yon===l.yon&&(!r.kart||!ex.kart||lo(r.kart)===lo(ex.kart))&&Math.abs(dayDiff(r.tarih,l.tarih))<=7)
-      .sort((a,b)=>Math.abs(dayDiff(a.tarih,l.tarih))-Math.abs(dayDiff(b.tarih,l.tarih)));
+    const dk=ex.tur==='dokum',okOd=r=>dk?(r.odeme==='Havale/EFT'||(l.tur==='pos'&&r.odeme==='Kart')):r.odeme==='Kart';
+    const fw=lo((l.kisiOner||'').split(' ')[0]||'');
+    const c=all().filter(r=>okOd(r)&&!r.ekstreKey&&!usedR.has(r.id)&&Math.abs(r.tutar-l.tutar)<0.01&&r.yon===l.yon&&(dk||!r.kart||!ex.kart||lo(r.kart)===lo(ex.kart))&&Math.abs(dayDiff(r.tarih,l.tarih))<=7)
+      .sort((a,b)=>((fw&&lo(b.kisi||'').startsWith(fw))-(fw&&lo(a.kisi||'').startsWith(fw)))||Math.abs(dayDiff(a.tarih,l.tarih))-Math.abs(dayDiff(b.tarih,l.tarih)));
     if(c.length){usedR.add(c[0].id);l.durum='es';l.rid=c[0].id}
-    else l.durum=l.atla?'atla':'yeni';
+    else{l.durum=l.atla?'atla':'yeni';if(!l.kisi&&l.kisiOner)l.kisi=l.kisiOner}
   }
 }
 async function loadPdfjs(){
@@ -947,7 +1004,8 @@ async function readPdf(file,password){
     }
     if(!full.trim()){ekstre.state='bos';render();return}
     if(!ekstre.kart){const lf=lo(full);for(const [ws,name] of BANKW){if(lf.includes(ws.join(' '))){ekstre.kart=name;break}}}
-    ekstre.lines=parseEkstre(lines);
+    ekstre.tur=docType(full);
+    ekstre.lines=ekstre.tur==='dokum'?parseDokum(lines):parseEkstre(lines);
     ekstre.state=ekstre.lines.length?'hazir':'tanimsiz';
     matchEkstre(ekstre);render();
   }catch(e){
@@ -957,15 +1015,17 @@ async function readPdf(file,password){
 }
 function ekstreH(){
   const ex=ekstre;
-  let h='<button class="back" id="back">‹ Geri</button><h2 class="ph">Kart ekstresi</h2><p class="note">'+esc(ex.adi||'')+'</p>';
+  const dk=ex.tur==='dokum';
+  let h='<button class="back" id="back">‹ Geri</button><h2 class="ph">'+(ex.state&&ex.state!=='okunuyor'&&ex.state!=='sifre'?(dk?'Hesap dökümü':'Kart ekstresi'):'Ekstre / döküm')+'</h2><p class="note">'+esc(ex.adi||'')+'</p>';
   if(ex.state==='okunuyor')return h+'<p class="empty">Ekstre okunuyor…</p>';
   if(ex.state==='sifre')return h+'<p class="note">Bu PDF şifreli. Bankanızın ekstre şifresini yazın (çoğu bankada kimlik numarası ya da doğum tarihinin bir kısmıdır). Şifre hiçbir yere kaydedilmez.</p>'+(ex.pwErr?'<p class="note" style="color:var(--red);font-weight:600">Şifre yanlış.</p>':'')+'<div class="nd"><input id="exPwIn" type="password" autocomplete="off" placeholder="PDF şifresi"><button class="btn main" data-a="exPw">Aç</button></div>';
   if(ex.state==='bos')return h+'<p class="empty">Bu PDF’te okunabilir yazı yok; taranmış ya da fotoğraf olabilir. Bankanın internet şubesinden veya e-postadan gelen PDF ekstreyi deneyin.</p>';
-  if(ex.state==='tanimsiz')return h+'<p class="empty">Bu ekstrede harcama satırı bulunamadı. Bankanın düzeni farklı olabilir.</p>';
+  if(ex.state==='tanimsiz')return h+'<p class="empty">Bu dosyada işlem satırı bulunamadı. Bankanın düzeni farklı olabilir.</p>';
   if(ex.state==='hata')return h+'<p class="empty">Ekstre okunamadı. Dosya bozuk olabilir.</p>';
-  const L=ex.lines,n={es:0,yeni:0,atla:0,var:0};L.forEach(l=>n[l.durum]++);
-  h+='<div class="nd"><label class="note" style="margin:0">Hangi kart?<input id="exKart" list="dlC" value="'+esc(ex.kart||'')+'" placeholder="Örn: İş Bankası" autocomplete="off" style="min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink);font-size:17px;width:100%"></label></div>'
+  const L=ex.lines,n={es:0,yeni:0,atla:0,var:0};L.forEach(l=>n[l.durum]++);const nYon=L.filter(l=>l.durum==='yeni'&&!l.yon).length;n.yeni-=nYon;
+  h+='<div class="nd"><label class="note" style="margin:0">'+(dk?'Hangi banka?':'Hangi kart?')+'<input id="exKart" list="dlC" value="'+esc(ex.kart||'')+'" placeholder="Örn: İş Bankası" autocomplete="off" style="min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink);font-size:17px;width:100%"></label></div>'
    +'<p class="note">'+L.length+' satır · <b>'+n.es+'</b> eşleşti · <b>'+n.yeni+'</b> eklenecek · '+(n.atla+n.var)+' atlanacak</p>'
+   +(nYon?'<p class="note" style="color:var(--red)">'+nYon+' satırda paranın girip girmediği anlaşılamadı, lütfen seçin.</p>':'')
    +'<p class="tip" style="margin-top:0">Eklenecek satırlara kime ya da ne için olduğunu yazın. İstemediğiniz satırı “Çıkar” ile atlayın.</p>';
   h+=L.map((l,i)=>{
     const r=l.rid?recs.get(l.rid):null;
@@ -973,8 +1033,9 @@ function ekstreH(){
     if(l.durum==='es')st='<div class="st">✓ '+esc((r&&r.kisi)||'Kayıt')+' kaydıyla eşleşti <button data-exi="'+i+'" data-op="ayir">Eşleşme değil</button></div>';
     else if(l.durum==='var')st='<div class="st">Bu satır zaten deftere eklenmiş</div>';
     else if(l.durum==='atla')st='<div class="st">'+esc(l.neden||'Atlanacak')+' <button data-exi="'+i+'" data-op="ekle">Yine de ekle</button></div>';
-    else st='<div class="in"><input data-exi="'+i+'" data-f="kisi" list="dlK" placeholder="Kime / ne için?" value="'+esc(l.kisi)+'"><input data-exi="'+i+'" data-f="santiye" list="dlS" placeholder="Şantiye (isteğe bağlı)" value="'+esc(l.santiye)+'"></div><div class="st"><button data-exi="'+i+'" data-op="cikar" style="color:var(--red)">Çıkar</button></div>';
-    return '<div class="el '+l.durum+(l.durum==='atla'||l.durum==='var'?' off':'')+'"><div class="h"><span>'+esc(titleTr(l.aciklama))+'</span><b class="'+l.yon+'">'+(l.yon==='i'?'+':'')+esc(money(l.tutar,'TL'))+'</b></div><small>'+esc(dShort(l.tarih))+(l.yon==='i'?' · iade / alacak':'')+'</small>'+st+'</div>';
+    else if(!l.yon)st='<div class="st" style="color:var(--red);font-weight:600">Para girdi mi, çıktı mı? <button data-exi="'+i+'" data-op="yonI">Girdi</button><button data-exi="'+i+'" data-op="yonO">Çıktı</button></div>';
+    else st='<div class="in"><input data-exi="'+i+'" data-f="kisi" list="dlK" placeholder="Kime / ne için?" value="'+esc(l.kisi)+'"><input data-exi="'+i+'" data-f="santiye" list="dlS" placeholder="Şantiye (isteğe bağlı)" value="'+esc(l.santiye)+'"></div><div class="st"><button data-exi="'+i+'" data-op="cikar" style="color:var(--red)">Çıkar</button><button data-exi="'+i+'" data-op="ters">'+(l.yon==='i'?'Aslında çıktı':'Aslında girdi')+'</button></div>';
+    return '<div class="el '+l.durum+(l.durum==='atla'||l.durum==='var'?' off':'')+'"><div class="h"><span>'+esc(titleTr(l.aciklama))+'</span><b class="'+l.yon+'">'+(l.yon==='i'?'+':l.yon==='o'&&dk?'−':'')+esc(money(l.tutar,'TL'))+'</b></div><small>'+esc(dShort(l.tarih))+(l.yon==='i'?(dk?' · hesaba giren':' · iade / alacak'):l.yon==='o'&&dk?' · hesaptan çıkan':'')+'</small>'+st+'</div>';
   }).join('');
   h+='<div class="exbar"><button class="btn main" data-a="exSave" style="width:100%"'+(n.yeni+n.es?'':' disabled')+'>Deftere ekle ('+n.yeni+' yeni'+(n.es?', '+n.es+' eşleşen':'')+')</button></div>';
   return h;
@@ -984,15 +1045,16 @@ function ekstreSave(){
   const kart=(($('exKart')&&$('exKart').value)||ex.kart||'').trim();
   let a=0,m=0;const base=Date.now();
   ex.lines.forEach((l,i)=>{
-    if(l.durum==='yeni'){
+    if(l.durum==='yeni'&&l.yon){
       const id=base.toString(36)+i.toString(36)+Math.random().toString(36).slice(2,6);
-      const r={id,tarih:l.tarih,kisi:cap(l.kisi.trim()),tutar:l.tutar,para:'TL',yon:l.yon,odeme:'Kart',kart,santiye:l.santiye.trim(),not:titleTr(l.aciklama),ham:'',ts:base+i,guncel:base,isId:'',ekstreKey:l.key};
+      const dk=ex.tur==='dokum';
+      const r={id,tarih:l.tarih,kisi:cap(l.kisi.trim()),tutar:l.tutar,para:'TL',yon:l.yon,odeme:dk&&l.tur!=='pos'?'Havale/EFT':'Kart',kart,santiye:l.santiye.trim(),not:titleTr(l.aciklama),ham:'',ts:base+i,guncel:base,isId:'',ekstreKey:l.key};
       const ks=known().santiye.find(v=>lo(v)===lo(r.santiye));if(ks)r.santiye=ks;
       recs.set(id,r);push('r',id);a++;
-    }else if(l.durum==='es'){const r=recs.get(l.rid);if(r){r.ekstreKey=l.key;if(!r.kart)r.kart=kart;push('r',r.id);m++}}
+    }else if(l.durum==='es'){const r=recs.get(l.rid);if(r){r.ekstreKey=l.key;if(!r.kart&&kart)r.kart=kart;push('r',r.id);m++}}
   });
   saveLocal();ekstre=null;render();window.scrollTo({top:0});
-  toast(a+' kayıt eklendi'+(m?', '+m+' kayıt ekstreyle doğrulandı':'')+' ✓');
+  toast(a+' kayıt eklendi'+(m?', '+m+' kayıt '+(ex.tur==='dokum'?'dökümle':'ekstreyle')+' doğrulandı':'')+' ✓');
 }
 
 /* report export */
@@ -1182,7 +1244,7 @@ $('view').addEventListener('click',e=>{
   const p=e.target.closest('.pr');if(p){det={k:p.dataset.p,v:p.dataset.v};render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8});return}
   if(e.target.id==='back'&&ekstre){ekstre=null;render();return}
   if(e.target.id==='back'){if(cihazlar){cihazlar=false;newDev=null}else if(jobDet)jobDet=null;else{det=null;tablo=false}render();return}
-  const xo=e.target.closest('button[data-exi][data-op]');if(xo&&ekstre){const l=ekstre.lines[+xo.dataset.exi];const op=xo.dataset.op;if(op==='cikar')l.durum='atla',l.neden=l.neden||'Çıkarıldı';else if(op==='ekle')l.durum='yeni';else if(op==='ayir'){l.durum='yeni';l.rid=null}render();return}
+  const xo=e.target.closest('button[data-exi][data-op]');if(xo&&ekstre){const l=ekstre.lines[+xo.dataset.exi];const op=xo.dataset.op;if(op==='cikar')l.durum='atla',l.neden=l.neden||'Çıkarıldı';else if(op==='yonI')l.yon='i';else if(op==='yonO')l.yon='o';else if(op==='ters')l.yon=l.yon==='i'?'o':'i';else if(op==='ekle')l.durum='yeni';else if(op==='ayir'){l.durum='yeni';l.rid=null}render();return}
   const cq=e.target.closest('button[data-cek]');if(cq){const r=recs.get(cq.dataset.cek);if(r){const old=r.durum;r.durum='tamam';saveLocal();push('r',r.id);render();toast(r.yon==='o'?'Ödendi olarak işaretlendi':'Tahsil edildi olarak işaretlendi',()=>{r.durum=old||'bekliyor';saveLocal();push('r',r.id);render()})}return}
   const rm=e.target.closest('button[data-rm]');if(rm){const aid=rm.dataset.rm;if(rmArm!==aid){rmArm=aid;render();setTimeout(()=>{if(rmArm===aid){rmArm=null;render()}},4000);return}rmArm=null;revoke(aid);return}
   const cp=e.target.closest('button[data-copy]');if(cp){copy(cp.dataset.copy);return}
