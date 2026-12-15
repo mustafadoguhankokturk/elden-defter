@@ -15,13 +15,13 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--mut:light-dark(#5b6b7e,#97a9bf);--sky:#4fb3e8;--blue:light-dark(#1a78b0,#7cc8f0);--or:#ff7a1a;--red:light-dark(#c25200,#ff9a4d);--line:light-dark(#e3e9f0,#1d3048);--card:light-dark(#f2f7fb,#112238);--band:light-dark(#4fb3e8,#123352)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 [hidden]{display:none!important}
 .w{max-width:640px;margin:0 auto;padding:0 16px}
-.btn{min-height:52px;padding:0 20px;border-radius:14px;border:0;font-weight:600;background:var(--ink);color:var(--bg)}
+.btn{min-height:56px;font-size:18px;padding:0 20px;border-radius:14px;border:0;font-weight:600;background:var(--ink);color:var(--bg)}
 .btn.main{background:var(--or);color:#fff}
 .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 .btn:disabled{opacity:.4;cursor:default}
@@ -38,11 +38,13 @@ button{cursor:pointer}
 #inst button{background:var(--or);color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:600}
 #inst .x{background:transparent;color:inherit;font-size:22px;padding:0 6px}
 header{background:var(--band);padding:14px 0 16px}
-header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
+header h1{font-size:15px;font-weight:600;margin:0;opacity:.85;flex:1}
+.hd{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.mb{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:light-dark(rgba(255,255,255,.6),rgba(0,0,0,.25));font-weight:700;font-size:16px;color:var(--ink)}
 .kp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kp div{background:light-dark(rgba(255,255,255,.55),rgba(0,0,0,.2));border-radius:14px;padding:10px 14px}
 .kp span{font-size:14px}
-.kp b{display:block;font-size:26px;line-height:1.15;overflow-wrap:anywhere}
+.kp b{display:block;font-size:30px;line-height:1.15;overflow-wrap:anywhere}
 </style>
 <style>
 #gate{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto}
@@ -107,7 +109,7 @@ header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
 </div>
 <div id="inst" hidden><div class="w"><span id="instMsg"></span><button id="instBtn" hidden>Ekle</button><button class="x" id="instX" aria-label="Kapat">×</button></div></div>
 <header><div class="w">
-  <h1>Elden defter · <span id="today"></span> · <span id="sync"></span></h1>
+  <div class="hd"><h1>Elden defter · <span id="today"></span> · <span id="sync"></span></h1><button class="mb" id="menuBtn" aria-label="Menü"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button></div>
   <div class="kp">
     <div><span>Bugün verilen</span><b id="kOut">0 ₺</b></div>
     <div><span>Bugün alınan</span><b id="kIn">0 ₺</b></div>
@@ -116,8 +118,16 @@ header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
 
 <style>
 .entry{padding-top:16px}
-#q{width:100%;min-height:64px;resize:none;border:2px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--card);font-size:18px;line-height:1.35;display:block}
+#q{width:100%;min-height:92px;font-size:19px!important;resize:none;border:2px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--card);font-size:18px;line-height:1.35;display:block}
 #q:focus{outline:none;border-color:var(--sky)}
+.qbox{display:flex;gap:10px;align-items:stretch}.qbox #q{flex:1}
+.mic{flex:none;width:76px;border-radius:16px;border:0;background:var(--or);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:14px}
+.mic.on{background:#d92d20;box-shadow:0 0 0 6px rgba(217,45,32,.25)}
+@media (prefers-reduced-motion:no-preference){.mic.on{animation:pl 1.2s ease-in-out infinite}@keyframes pl{50%{box-shadow:0 0 0 12px rgba(217,45,32,.12)}}}
+.chips2{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips2:empty{display:none}
+.chips2 button{flex:none;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:17px;font-weight:600}
+.chips2 .lb{flex:none;align-self:center;font-size:14px;color:var(--mut)}
 #q::placeholder,#fields input::placeholder{color:var(--mut);opacity:.6}
 .ex{font-size:14px;color:var(--mut);opacity:.85;margin:8px 4px 0;line-height:1.55}
 #card{margin-top:12px;border:2px solid var(--line);border-radius:18px;padding:16px}
@@ -143,8 +153,9 @@ header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
 .del{color:var(--red)!important}
 </style>
 <section class="entry w" aria-label="Yeni kayıt">
-  <textarea id="q" rows="2" enterkeyhint="done" placeholder="Ne oldu? Örn: Ahmet ustaya 15 bin verdim, Kartal şantiye" aria-label="Ne oldu?"></textarea>
-  <p class="ex" id="ex">Ne olduysa yazın ya da klavyedeki mikrofona söyleyin; gerisini uygulama ayırır. Yazabilecekleriniz:<br>• verdiğiniz ve aldığınız para (<i>Hasan'a 5 bin verdim</i>)<br>• çek ve senet, vadesiyle (<i>betoncuya 200 bin çek verdim, vadesi 15 şubat</i>)<br>• iş anlaşması (<i>Ahmet ustaya tuğla işi için 300 bin vereceğim</i>)<br>• kartla ödeme (<i>İş Bankası kartından 5 bin çektim</i>)<br>• kasa sayımı (<i>kasada 87 bin var</i>)<br><button class="hl" id="exHelp">Nasıl kullanılır? →</button></p>
+  <div class="qbox"><textarea id="q" rows="2" enterkeyhint="done" placeholder="Ne oldu? Örn: Ahmet ustaya 15 bin verdim, Kartal şantiye" aria-label="Ne oldu?"></textarea><button class="mic" id="mic" hidden aria-label="Söyle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Söyle</span></button></div>
+  <div class="chips2" id="chips2"></div>
+  <p class="ex" id="ex">Ne olduysa yazın ya da turuncu “Söyle” düğmesine basıp söyleyin; gerisini uygulama ayırır. Yazabilecekleriniz:<br>• verdiğiniz ve aldığınız para (<i>Hasan'a 5 bin verdim</i>)<br>• çek ve senet, vadesiyle (<i>betoncuya 200 bin çek verdim, vadesi 15 şubat</i>)<br>• iş anlaşması (<i>Ahmet ustaya tuğla işi için 300 bin vereceğim</i>)<br>• kartla ödeme (<i>İş Bankası kartından 5 bin çektim</i>)<br>• kasa sayımı (<i>kasada 87 bin var</i>)<br><button class="hl" id="exHelp">Nasıl kullanılır? →</button></p>
   <div id="card" hidden>
     <div id="cKind" class="ck" hidden></div>
     <div id="ask" hidden><div class="ask" id="askT">Para verdiniz mi, aldınız mı?</div></div>
@@ -175,13 +186,14 @@ header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
 
 <style>
 nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:22px 0 4px;background:var(--card);padding:5px;border-radius:14px}
-nav.tabs button{min-height:46px;border-radius:10px;border:0;background:transparent;font-weight:600;color:var(--mut)}
+nav.tabs button{min-height:50px;font-size:17px!important;border-radius:10px;border:0;background:transparent;font-weight:600;color:var(--mut)}
 nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 2px;border:0;border-bottom:1px solid var(--line);width:100%;text-align:start;background:none}
 .dot{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:18px}
 .dot.o{background:var(--or)}.dot.i{background:var(--blue);color:var(--bg)}
 .row .t{font-weight:600}.row .m{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
-.row .a{font-weight:700;white-space:nowrap;text-align:end;font-size:18px}
+.row .a{font-weight:700;white-space:nowrap;text-align:end;font-size:20px}
+.row .t{font-size:19px}
 .a.o{color:var(--red)}.a.i{color:var(--blue)}
 .day{font-size:14px;font-weight:600;color:var(--mut);margin:20px 2px 2px}
 .pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:14px 2px;border:0;border-bottom:1px solid var(--line);width:100%;text-align:start;background:none}
@@ -213,6 +225,7 @@ h3{font-size:19px;margin:28px 0 2px}
 .rem span{flex:1}
 .rem button{min-height:44px;font-size:15px}
 main{padding-bottom:100px}
+.mi{display:block;width:100%;text-align:start;background:var(--card);border:0;border-radius:16px;padding:16px;margin-top:10px}.mi b{display:block;font-size:19px}.mi small{display:block;color:var(--mut);font-size:15px;margin-top:2px}
 .hp{background:var(--card);border-radius:16px;padding:14px 16px;margin-top:12px}.hp b{font-size:18px}.hp p{margin:4px 0 8px;color:var(--mut);font-size:15px}.hp .exb{margin:0;background:var(--bg)}
 .hl{border:0;background:none;color:var(--blue);font-weight:600;font-size:15px;min-height:40px;padding:0}
 .el{padding:12px 2px;border-bottom:1px solid var(--line)}
@@ -278,7 +291,7 @@ nav.tabs button{font-size:16px;padding:0 2px}
 
 <style>
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 12px 12px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:9;font-size:16px}
-#toast button{background:var(--or);color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:600}
+#toast button{background:var(--or);color:#fff;border:0;border-radius:10px;min-height:46px;padding:0 16px;font-weight:700;font-size:17px}
 </style>
 <style>
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 30px rgba(0,0,0,.2);border-radius:18px 18px 0 0;padding:18px 16px 24px}
@@ -516,7 +529,7 @@ const recs=new Map();
 const isler=new Map();
 const uyeler=new Map();
 const kasalar=new Map();
-let tab='bugun',det=null,tablo=false,ekstre=null,yardim=false,cihazlar=false,pwShow=false,devStat={},rmArm=null,newDev=null,per={k:'bugun',from:'',to:''};
+let tab='bugun',det=null,tablo=false,ekstre=null,yardim=false,menu=false,cihazlar=false,pwShow=false,devStat={},rmArm=null,newDev=null,per={k:'bugun',from:'',to:''};
 let yon=null,editId=null,editIsId=null,open=false,kind='odeme',link=null,jobDet=null;
 const touched=new Set();
 const F={kisi:$('fK'),tutar:$('fT'),para:$('fP'),odeme:$('fO'),santiye:$('fS'),tarih:$('fD'),not:$('fN'),ad:$('fA'),vade:$('fV'),kart:$('fC')};
@@ -599,7 +612,19 @@ function cekRow(r){
   const g=gunFark(r.vade),late=g<0;
   return '<div class="ck2'+(late?' late':'')+'"><span><b>'+(r.yon==='o'?'↑ ':'↓ ')+esc(r.kisi||'İsimsiz')+' · '+esc(money(r.tutar,r.para))+'</b><small>'+esc(r.odeme)+' · '+(r.yon==='o'?'ödenecek':'tahsil edilecek')+' · '+esc(dShort(r.vade))+' ('+vadeTxt(r.vade)+')</small></span><button data-cek="'+esc(r.id)+'">'+(r.yon==='o'?'Ödendi ✓':'Tahsil edildi ✓')+'</button></div>';
 }
+function topKisi(){
+  const since=shift(-90),m=new Map();
+  for(const r of all()){if(!r.kisi||r.tarih<since)continue;const k=lo(r.kisi);const e=m.get(k)||{n:r.kisi,c:0,t:''};e.c++;if(r.tarih>e.t)e.t=r.tarih;m.set(k,e)}
+  for(const j of isler.values()){if(j.kisi&&!isDone(j)){const k=lo(j.kisi);const e=m.get(k)||{n:j.kisi,c:0,t:''};e.c+=2;m.set(k,e)}}
+  return [...m.values()].sort((a,b)=>b.c-a.c||b.t.localeCompare(a.t)).slice(0,6).map(e=>e.n);
+}
+function chipsUpd(){
+  const el=$('chips2');const show=!$('q').value.trim()&&!editId&&!editIsId;
+  const t=show?topKisi():[];
+  el.innerHTML=t.length?'<span class="lb">Sık:</span>'+t.map(n=>'<button data-kisi="'+esc(n)+'">'+esc(n)+'</button>').join(''):'';
+}
 function card(){
+  chipsUpd();
   const has=!!$('q').value.trim()||!!editId||!!editIsId;
   $('card').hidden=!has;$('ex').hidden=has||recs.size+isler.size>2;
   if(!has)return;
@@ -690,7 +715,7 @@ function startEditIs(id){
   for(const k in F)touched.add(k);touched.add('yon');touched.add('kind');touched.add('link');
   card();window.scrollTo({top:0,behavior:'smooth'});
 }
-function goTab(t){tab=t;det=null;tablo=false;ekstre=null;yardim=false;pwShow=false;jobDet=null;cihazlar=false;newDev=null}
+function goTab(t){tab=t;det=null;tablo=false;ekstre=null;yardim=false;menu=false;pwShow=false;jobDet=null;cihazlar=false;newDev=null}
 function save(){
   const t=amtOf(F.tutar.value);
   if(kind==='kasa'){
@@ -699,7 +724,7 @@ function save(){
     const id='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
     kasalar.set(id,{id,ts:Date.now(),tarih:F.tarih.value||today(),tutar:t,para:p,defter:last?bal:null});saveKs();push('k',id);
     resetForm();goTab('bugun');render();$('q').blur();
-    toast(!last||bal===t?'Kasa kaydedildi ✓':'Kasa '+money(t,p)+' olarak düzeltildi ✓');return;
+    toast(!last||bal===t?'Kasa kaydedildi ✓':'Kasa '+money(t,p)+' olarak düzeltildi ✓',()=>{kasalar.delete(id);saveKs();push('k',id);render();toast('Geri alındı')});return;
   }
   if(!(t>0)||!yon)return;
   if(kind==='is'){
@@ -709,7 +734,7 @@ function save(){
     isler.set(id,j);const ok=saveIs();push('j',id);
     const wasEdit=!!editIsId;resetForm();$('q').blur();
     if(wasEdit&&jobDet===id){render()}else{goTab('isler');render()}
-    toast(ok?'İş kaydedildi ✓':'Kaydedilemedi! Telefonun hafızası dolu olabilir.');return;
+    toast(ok?'İş kaydedildi ✓':'Kaydedilemedi! Telefonun hafızası dolu olabilir.',ok?()=>{if(old)isler.set(id,old);else isler.delete(id);saveIs();push('j',id);render();toast('Geri alındı')}:null);return;
   }
   const old=editId?recs.get(editId):null;
   const lj=link?isler.get(link):null;
@@ -723,8 +748,9 @@ function save(){
   const ok=saveLocal();push('r',id);
   resetForm();render();$('q').blur();
   if(!ok){toast('Kaydedilemedi! Telefonun hafızası dolu olabilir.');return}
-  if(lj){const k=kalan(lj);toast(k<=0?'Kaydedildi ✓ '+lj.ad+' tamamlandı':'Kaydedildi ✓ '+lj.ad+': kalan '+money(k,lj.para))}
-  else toast('Kaydedildi ✓');
+  const undo=()=>{if(old)recs.set(id,old);else recs.delete(id);saveLocal();push('r',id);render();toast('Geri alındı')};
+  if(lj){const k=kalan(lj);toast(k<=0?'Kaydedildi ✓ '+lj.ad+' tamamlandı':'Kaydedildi ✓ '+lj.ad+': kalan '+money(k,lj.para),undo)}
+  else toast('Kaydedildi ✓',undo);
 }
 function remove(id){
   const r=recs.get(id);if(!r)return;
@@ -748,7 +774,7 @@ let tTimer=0;
 function toast(msg,undo){
   $('tMsg').textContent=msg;$('tAct').hidden=!undo;$('toast').hidden=false;
   $('tAct').onclick=()=>{$('toast').hidden=true;undo&&undo()};
-  clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').hidden=true},undo?6000:2200);
+  clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').hidden=true},undo?7000:2400);
 }
 
 /* views */
@@ -814,6 +840,7 @@ function render(){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
   let h='';
   if(yardim){h=helpH()}
+  else if(menu&&!ekstre&&!cihazlar){h=menuH()}
   else if(ekstre){h=ekstreH()}
   else if(cihazlar){
     const st=devStat[S.aid]||{};const used=['s1','s2','s3'].filter(k=>st[k]).length;
@@ -891,9 +918,6 @@ function render(){
       h+='<div class="tw"><div class="o"><span>Ödenecek</span><b>'+esc(f(so))+'</b></div><div class="i"><span>Tahsil edilecek</span><b>'+esc(f(si))+'</b></div></div>'+cb.map(cekRow).join('')}
     else h+='<p class="tip">Çek ya da senet verdiğinizde veya aldığınızda vadesini yazın, burada takip edilir. Örnek: <i>betoncuya 200 bin çek verdim, vadesi 15 şubat</i></p>';
     const bt=+(lsGet('bak')||0);
-    h+='<h3>Banka ekstresi ve hesap dökümü</h3><p class="tip" style="margin-top:4px">Bankanın gönderdiği kredi kartı ekstresini ya da hesap dökümünü (PDF, Excel ya da CSV) yükleyin. Hareketler çıkarılır, yazdığınız kart ve havale kayıtlarıyla eşleştirilir; kalanları siz düzenleyip deftere eklersiniz.</p><div class="btns"><button class="btn ghost" data-a="ekstre">Ekstre / hesap dökümü yükle (PDF, Excel, CSV)</button></div>';
-    if(S)h+='<div class="btns" style="margin-top:30px"><button class="btn ghost" data-a="help">Nasıl kullanılır?</button><button class="btn ghost" data-a="cihaz">Şifre ve cihazlar</button></div>';
-    h+='<div class="bk"><h3>Defteriniz</h3><p>'+(S?'Kayıtlar şifreyle kilitlenip internette saklanır, şifreyi bilen cihazlarınızda kendiliğinden eşitlenir. Şifreyi bilmeyen kimse göremez.':'Kayıtlar sadece bu telefonda durur.')+' İsterseniz ayrıca yedek dosyası alabilirsiniz.'+(bt?' Son yedek: '+esc(new Date(bt).toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))+'.':'')+'</p><div class="two"><button data-a="bak">Yedek al</button><button data-a="imp">Yedeği geri yükle</button></div>'+(S?'<button class="lnk" data-a="out" style="margin-top:10px;border:0;background:none;color:var(--red);min-height:44px;padding:0">'+(outArm?'Çıkmak için tekrar dokunun':'Bu cihazda defterden çık')+'</button>':'')+'</div>';
   }
   $('view').innerHTML=h;
 }
@@ -1315,17 +1339,26 @@ function ekstreSave(){
   toast(a+' kayıt eklendi'+(m?', '+m+' kayıt '+(ex.tur==='dokum'?'dökümle':'ekstreyle')+' doğrulandı':'')+' ✓');
 }
 
+function menuH(){
+  const bt=+(lsGet('bak')||0);
+  const I=(a,t,d)=>'<button class="mi" data-a="'+a+'"><b>'+t+'</b><small>'+d+'</small></button>';
+  return '<button class="back" id="back">‹ Geri</button><h2 class="ph">Menü</h2>'
+   +I('ekstre','Banka ekstresi / hesap dökümü yükle','Kredi kartı ekstresi ya da hesap dökümü (PDF, Excel, CSV). Yazdıklarınla kendiliğinden eşleşir.')
+   +I('help','Nasıl kullanılır?','Kısa ve örnekli anlatım.')
+   +(S?I('cihaz','Şifre ve cihazlar','Şifremi göster, şifreyi değiştir, kaç cihazda açık.'):'')
+   +'<div class="bk"><h3>Yedek</h3><p>'+(S?'Kayıtlar şifreyle kilitlenip internette saklanır, cihazlarınızda kendiliğinden eşitlenir.':'Kayıtlar sadece bu telefonda durur.')+' İsterseniz ayrıca yedek dosyası alabilirsiniz.'+(bt?' Son yedek: '+esc(new Date(bt).toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))+'.':'')+'</p><div class="two"><button data-a="bak">Yedek al</button><button data-a="imp">Yedeği geri yükle</button></div>'+(S?'<button class="lnk" data-a="out" style="margin-top:10px;border:0;background:none;color:var(--red);min-height:44px;padding:0">'+(outArm?'Çıkmak için tekrar dokunun':'Bu cihazda defterden çık')+'</button>':'')+'</div>';
+}
 function helpH(){
   const T=(n,b,ex,sub)=>'<div class="hp"><b>'+n+'</b><p>'+b+'</p>'+(ex?'<button class="exb" data-try="'+esc(ex)+'">“'+esc(ex)+'”<small>'+sub+'</small></button>':'')+'</div>';
   return '<button class="back" id="back">‹ Geri</button><h2 class="ph">Nasıl kullanılır?</h2>'
    +'<p class="note">Kâğıda, deftere, WhatsApp’a not almaya son. Elden verdiğin, aldığın her parayı tek cümleyle yaz; gerisini uygulama hesaplar.</p>'
-   +T('1. Ne olduysa yaz','Üstteki kutuya WhatsApp’a yazar gibi yaz ya da klavyedeki mikrofona söyle. Altta çıkan kartı kontrol et, Kaydet’e bas. Yanlış anladıysa “Düzelt”.','Ahmet ustaya 15 bin verdim, Kartal şantiye','Dokun, dene')
+   +T('1. Ne olduysa yaz','Üstteki kutuya WhatsApp’a yazar gibi yaz ya da turuncu “Söyle” düğmesine basıp söyle. Sık para verdiğin kişiler kutunun altında durur, dokununca adı yazılır. Altta çıkan kartı kontrol et, Kaydet’e bas. Yanlış anladıysa “Düzelt”, yanlış kaydettiysen hemen çıkan “Geri al”.','Ahmet ustaya 15 bin verdim, Kartal şantiye','Dokun, dene')
    +T('2. İş anlaşması','Bir işi toptan anlaştıysan bir kez yaz. Sonra her ödemeyi normal yaz, kalan borç kendiliğinden düşer. İşler sekmesinden takip edersin.','Ahmet ustaya C blok tuğla işi için toplam 300 bin vereceğim','Dokun, dene')
    +T('3. Çek ve senet','Vadesiyle yaz. Vadesi yaklaşınca Bugün ekranında uyarı çıkar, ödeyince “Ödendi” dersin.','Betoncuya 200 bin çek verdim, vadesi 15 şubat','Dokun, dene')
    +T('4. Kasa','Akşam kasayı say, yaz. Nakit giriş çıkışlar kendiliğinden eklenip düşer; tutmazsa farkı söyler.','Kasada 50 bin var','Dokun, dene')
-   +T('5. Kart ve banka','Ay sonunda bankanın ekstresini ya da hesap dökümünü (PDF, Excel) Rapor’dan yükle. Yazdıkların kendiliğinden eşleşir, kalanlara kime olduğunu yazıp eklersin.','','')
+   +T('5. Kart ve banka','Ay sonunda bankanın ekstresini ya da hesap dökümünü (PDF, Excel) sağ üstteki Menü’den yükle. Yazdıkların kendiliğinden eşleşir, kalanlara kime olduğunu yazıp eklersin.','','')
    +T('6. Rapor','Kime ne verdin, kimden ne aldın, bu ay ne gitti… Rapor sekmesinde. Tabloyu açar, Excel ya da yazılı özet olarak WhatsApp’tan gönderirsin.','','')
-   +T('7. Senin defterin','Kayıtlar şifrenle kilitli; şifreyi bilmeyen kimse göremez. Şifren en fazla 3 cihazında (bilgisayar, telefon) çalışır, hepsi aynı anda güncellenir. Şifreni unutursan: Rapor → Şifre ve cihazlar → Şifremi göster. Telefon kaybolursa aynı yerden Şifreyi değiştir.','','');
+   +T('7. Senin defterin','Kayıtlar şifrenle kilitli; şifreyi bilmeyen kimse göremez. Şifren en fazla 3 cihazında (bilgisayar, telefon) çalışır, hepsi aynı anda güncellenir. Şifreni unutursan: Menü → Şifre ve cihazlar → Şifremi göster. Telefon kaybolursa aynı yerden Şifreyi değiştir.','','');
 }
 /* report export */
 function reportText(){
@@ -1513,6 +1546,7 @@ $('view').addEventListener('click',e=>{
   const r=e.target.closest('.row');if(r){startEdit(r.dataset.id);return}
   const p=e.target.closest('.pr');if(p){det={k:p.dataset.p,v:p.dataset.v};render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8});return}
   if(e.target.id==='back'&&yardim){yardim=false;render();return}
+  if(e.target.id==='back'&&menu&&!ekstre&&!cihazlar){menu=false;render();return}
   if(e.target.id==='back'&&ekstre){ekstre=null;render();return}
   if(e.target.id==='back'){if(cihazlar){cihazlar=false;newDev=null}else if(jobDet)jobDet=null;else{det=null;tablo=false}render();return}
   const xo=e.target.closest('button[data-exi][data-op]');if(xo&&ekstre){const l=ekstre.lines[+xo.dataset.exi];const op=xo.dataset.op;if(op==='cikar')l.durum='atla',l.neden=l.neden||'Çıkarıldı';else if(op==='yonI')l.yon='i';else if(op==='yonO')l.yon='o';else if(op==='ters')l.yon=l.yon==='i'?'o':'i';else if(op==='ekle')l.durum='yeni';else if(op==='ayir'){l.durum='yeni';l.rid=null}render();return}
@@ -1549,6 +1583,22 @@ $('view').addEventListener('click',e=>{
   else if(act==='imp')$('imp').click();
 });
 $('view').addEventListener('change',e=>{if(e.target.id==='pf'||e.target.id==='pt'){per[e.target.id==='pf'?'from':'to']=e.target.value;render()}});
+$('chips2').addEventListener('click',e=>{const b=e.target.closest('button[data-kisi]');if(!b)return;$('q').value=b.dataset.kisi+' ';touched.clear();fillFromText();const q=$('q');q.focus();try{q.setSelectionRange(q.value.length,q.value.length)}catch(x){}});
+$('menuBtn').onclick=()=>{const t=tab;goTab(t);menu=true;render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8,behavior:'smooth'})};
+{const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;const mic=$('mic');
+  if(SRc){mic.hidden=false;let rec=null,on=false,base='';
+    mic.onclick=()=>{
+      if(on){try{rec.stop()}catch(x){}return}
+      rec=new SRc();rec.lang='tr-TR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+      base=$('q').value.trim();
+      rec.onstart=()=>{on=true;mic.classList.add('on');mic.querySelector('span').textContent='Dinliyor';$('q').placeholder='Dinliyorum… söyleyin'};
+      rec.onresult=ev=>{let t='';for(let i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;$('q').value=(base?base+' ':'')+t;fillFromText()};
+      rec.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed')toast('Mikrofon izni verilmedi. Telefon ayarlarından izin verin ya da klavyedeki mikrofonu kullanın.');else if(ev.error==='no-speech')toast('Ses duyulmadı, tekrar deneyin.')};
+      rec.onend=()=>{on=false;mic.classList.remove('on');mic.querySelector('span').textContent='Söyle';$('q').placeholder='Ne oldu? Örn: Ahmet ustaya 15 bin verdim, Kartal şantiye'};
+      try{rec.start()}catch(x){toast('Mikrofon açılamadı.')}
+    };
+  }
+}
 $('exHelp').onclick=()=>{ekstre=null;cihazlar=false;jobDet=null;det=null;tablo=false;yardim=true;render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})};
 $('pdfIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;ekstre={kart:''};if(/\.xlsx?$/i.test(f.name)||/spreadsheet|ms-excel/.test(f.type))readXls(f);else if(/\.csv$/i.test(f.name)||/csv|text\/plain/.test(f.type))readCsv(f);else readPdf(f);window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})};
 $('view').addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.exi&&t.dataset.f&&ekstre){ekstre.lines[+t.dataset.exi][t.dataset.f]=t.value}else if(t.id==='exKart'&&ekstre){ekstre.kart=t.value}});
@@ -1592,7 +1642,7 @@ const inviteText=(ad,pw)=>'Elden defter girişin'+(ad?' ('+ad+')':'')+':\n'+appU
 function pwCard(ad,pw,one){
   const t=inviteText(ad,pw);
   return '<div class="pwc"><b>'+esc(ad)+'</b><code>'+esc(pw)+'</code><div class="lk2">'+esc(appUrl()+'#gir='+pw)+'</div><div class="row2"><button class="btn" data-share="'+esc(t)+'">WhatsApp’tan gönder</button><button class="btn ghost" data-copy="'+esc(t)+'">Kopyala</button></div></div>'
-    +(one?'<p class="warn">Bu şifreyi kendinize WhatsApp’tan gönderin. Unutursanız bu cihazda Rapor → Şifre ve cihazlar → Şifremi göster ile her zaman görebilirsiniz.</p>':'');
+    +(one?'<p class="warn">Bu şifreyi kendinize WhatsApp’tan gönderin. Unutursanız bu cihazda Menü → Şifre ve cihazlar → Şifremi göster ile her zaman görebilirsiniz.</p>':'');
 }
 const keyOf=raw=>crypto.subtle.importKey('raw',ub64(raw),'AES-GCM',false,['encrypt','decrypt']);
 async function enc(o,key){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},key||S.key,te.encode(JSON.stringify(o)));return {c:b64(c),v:b64(iv)}}
@@ -1682,7 +1732,7 @@ async function checkAccess(){
 function showGate(msg,err){
   $('gate').hidden=false;$('gMsg').textContent=msg||'';$('gMsg').className=err?'err':'';
 }
-const FULL='Bu şifre zaten 3 cihazda kullanılıyor. Telefonunuz değiştiyse ya da kaybolduysa, defterinizin açık olduğu bir cihazdan Rapor → Şifre ve cihazlar → Şifreyi değiştir.';
+const FULL='Bu şifre zaten 3 cihazda kullanılıyor. Telefonunuz değiştiyse ya da kaybolduysa, defterinizin açık olduğu bir cihazdan Menü → Şifre ve cihazlar → Şifreyi değiştir.';
 async function login(pw){
   if(!pw.trim()){showGate('Şifreyi yazın.',true);return}
   showGate('Defter açılıyor…');$('gGo').disabled=true;
