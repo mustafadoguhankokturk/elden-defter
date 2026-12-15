@@ -516,7 +516,7 @@ const recs=new Map();
 const isler=new Map();
 const uyeler=new Map();
 const kasalar=new Map();
-let tab='bugun',det=null,tablo=false,ekstre=null,yardim=false,cihazlar=false,devStat={},rmArm=null,newDev=null,per={k:'bugun',from:'',to:''};
+let tab='bugun',det=null,tablo=false,ekstre=null,yardim=false,cihazlar=false,pwShow=false,devStat={},rmArm=null,newDev=null,per={k:'bugun',from:'',to:''};
 let yon=null,editId=null,editIsId=null,open=false,kind='odeme',link=null,jobDet=null;
 const touched=new Set();
 const F={kisi:$('fK'),tutar:$('fT'),para:$('fP'),odeme:$('fO'),santiye:$('fS'),tarih:$('fD'),not:$('fN'),ad:$('fA'),vade:$('fV'),kart:$('fC')};
@@ -690,7 +690,7 @@ function startEditIs(id){
   for(const k in F)touched.add(k);touched.add('yon');touched.add('kind');touched.add('link');
   card();window.scrollTo({top:0,behavior:'smooth'});
 }
-function goTab(t){tab=t;det=null;tablo=false;ekstre=null;yardim=false;jobDet=null;cihazlar=false;newDev=null}
+function goTab(t){tab=t;det=null;tablo=false;ekstre=null;yardim=false;pwShow=false;jobDet=null;cihazlar=false;newDev=null}
 function save(){
   const t=amtOf(F.tutar.value);
   if(kind==='kasa'){
@@ -818,6 +818,7 @@ function render(){
   else if(cihazlar){
     const st=devStat[S.aid]||{};const used=['s1','s2','s3'].filter(k=>st[k]).length;
     h='<button class="back" id="back">‹ Geri</button><h2 class="ph">Şifre ve cihazlar</h2>'
+     +'<div class="hp" style="margin-top:8px"><b>Şifreniz</b>'+(S.pw?(pwShow?'<code style="display:block;font-size:22px;font-weight:700;color:var(--blue);margin:6px 0;overflow-wrap:anywhere">'+esc(S.pw)+'</code><div class="two"><button class="btn" data-share="'+esc('Elden defter şifrem: '+S.pw)+'" style="font-size:15px;background:var(--ink);color:var(--bg);border-color:var(--ink)">Kendime gönder</button><button class="btn ghost" data-copy="'+esc(S.pw)+'" style="font-size:15px">Kopyala</button></div>':'<p>Unutursanız buradan görebilirsiniz.</p><button class="btn ghost" data-a="pwShow" style="width:100%">Şifremi göster</button>'):'<p>Bu cihazda şifre kayıtlı değil. Şifreyi değiştirirseniz yeni şifre burada hep görünür.</p>')+'</div>'
      +'<p class="note">Bu defterin şifresi en fazla 3 cihazınızda çalışır. '+(st.w?'Şu an <b>'+used+' / 3</b> cihazda kullanılıyor.':'')+'</p>'
      +'<p class="note">Telefonunuz kaybolduysa ya da şifreyi başkası öğrendiyse şifreyi değiştirin. Eski şifre her yerde geçersiz olur; diğer cihazlarınızda yeni şifreyi girmeniz gerekir. Kayıtlarınız kaybolmaz.</p>'
      +(newDev?pwCard('Yeni şifreniz',newDev.pw,true):'<div class="btns"><button class="btn main" data-a="pwChange">'+(rmArm==='pw'?'Emin misiniz? Tekrar dokunun':'Şifreyi değiştir')+'</button></div>');
@@ -1324,7 +1325,7 @@ function helpH(){
    +T('4. Kasa','Akşam kasayı say, yaz. Nakit giriş çıkışlar kendiliğinden eklenip düşer; tutmazsa farkı söyler.','Kasada 50 bin var','Dokun, dene')
    +T('5. Kart ve banka','Ay sonunda bankanın ekstresini ya da hesap dökümünü (PDF, Excel) Rapor’dan yükle. Yazdıkların kendiliğinden eşleşir, kalanlara kime olduğunu yazıp eklersin.','','')
    +T('6. Rapor','Kime ne verdin, kimden ne aldın, bu ay ne gitti… Rapor sekmesinde. Tabloyu açar, Excel ya da yazılı özet olarak WhatsApp’tan gönderirsin.','','')
-   +T('7. Senin defterin','Kayıtlar şifrenle kilitli; şifreyi bilmeyen kimse göremez. Şifren en fazla 3 cihazında (bilgisayar, telefon) çalışır, hepsi aynı anda güncellenir. Telefon kaybolursa: Rapor → Şifre ve cihazlar → Şifreyi değiştir.','','');
+   +T('7. Senin defterin','Kayıtlar şifrenle kilitli; şifreyi bilmeyen kimse göremez. Şifren en fazla 3 cihazında (bilgisayar, telefon) çalışır, hepsi aynı anda güncellenir. Şifreni unutursan: Rapor → Şifre ve cihazlar → Şifremi göster. Telefon kaybolursa aynı yerden Şifreyi değiştir.','','');
 }
 /* report export */
 function reportText(){
@@ -1537,6 +1538,7 @@ $('view').addEventListener('click',e=>{
   else if(act==='cihaz'){cihazlar=true;newDev=null;render();loadDevStat();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})}
   else if(act==='pwChange'){if(rmArm!=='pw'){rmArm='pw';render();setTimeout(()=>{if(rmArm==='pw'){rmArm=null;render()}},4000);return}rmArm=null;a.disabled=true;changePw().then(pw=>{newDev={pw};render()}).catch(()=>{a.disabled=false;toast('Değiştirilemedi. İnternet bağlantısını kontrol edin.')})}
   else if(act==='out'){if(!outArm){outArm=true;render();setTimeout(()=>{outArm=false;render()},4000)}else logout()}
+  else if(act==='pwShow'){pwShow=true;render()}
   else if(act==='pwOwn'){cihazlar=true;newDev=null;a.disabled=true;changePw().then(pw=>{newDev={pw};render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})}).catch(()=>{a.disabled=false;toast('Değiştirilemedi. İnternet bağlantısını kontrol edin.')})}
   else if(act==='pwLater'){S.ilk=false;render()}
   else if(act==='migY')migrate(true);
@@ -1590,7 +1592,7 @@ const inviteText=(ad,pw)=>'Elden defter girişin'+(ad?' ('+ad+')':'')+':\n'+appU
 function pwCard(ad,pw,one){
   const t=inviteText(ad,pw);
   return '<div class="pwc"><b>'+esc(ad)+'</b><code>'+esc(pw)+'</code><div class="lk2">'+esc(appUrl()+'#gir='+pw)+'</div><div class="row2"><button class="btn" data-share="'+esc(t)+'">WhatsApp’tan gönder</button><button class="btn ghost" data-copy="'+esc(t)+'">Kopyala</button></div></div>'
-    +(one?'<p class="warn">Bu şifreyi sadece şimdi görebilirsiniz. Diğer cihazlarınızda kullanmak için kendinize gönderin ya da bir yere not edin.</p>':'');
+    +(one?'<p class="warn">Bu şifreyi kendinize WhatsApp’tan gönderin. Unutursanız bu cihazda Rapor → Şifre ve cihazlar → Şifremi göster ile her zaman görebilirsiniz.</p>':'');
 }
 const keyOf=raw=>crypto.subtle.importKey('raw',ub64(raw),'AES-GCM',false,['encrypt','decrypt']);
 async function enc(o,key){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},key||S.key,te.encode(JSON.stringify(o)));return {c:b64(c),v:b64(iv)}}
@@ -1666,7 +1668,7 @@ function migrate(yes){
   lsSet('tasindi.'+S.lid,'1');render();
 }
 async function start(sess){
-  S={lid:sess.lid,raw:sess.raw,aid:sess.aid,ilk:!!sess.ilk,key:await keyOf(sess.raw)};
+  S={lid:sess.lid,raw:sess.raw,aid:sess.aid,ilk:!!sess.ilk,pw:sess.pw||'',key:await keyOf(sess.raw)};
   recs.clear();isler.clear();uyeler.clear();kasalar.clear();loadLocal();loadIs();loadKs();loadQ();
   $('gate').hidden=true;resetForm();render();connect();flush();checkAccess();
 }
@@ -1696,7 +1698,7 @@ async function login(pw){
       for(const k of ['s1','s2','s3']){if(e[k])continue;try{await api(aurl(a.aid,k),'PUT',devId);ok=true;break}catch(err){if(!err.perm)throw err}}
       if(!ok){showGate(FULL,true);return}
     }
-    const sess={v:2,aid:a.aid,lid:inner.lid,raw:inner.k,ilk:!!e.ilk};
+    const sess={v:2,aid:a.aid,lid:inner.lid,raw:inner.k,ilk:!!e.ilk,pw:normPw(pw)};
     try{localStorage.setItem(LKEY+'.oturum',JSON.stringify(sess))}catch(x){}
     await start(sess);toast('Defter açıldı ✓');
   }catch(e){showGate('İnternete bağlanılamadı. İlk giriş için internet gerekli.',true)}
@@ -1713,8 +1715,8 @@ async function changePw(){
   await api(aurl(n.aid,'s1'),'PUT',devId);
   const old=S.aid;
   await api(aurl(old,'x'),'PUT',true);
-  S.aid=n.aid;S.ilk=false;
-  try{localStorage.setItem(LKEY+'.oturum',JSON.stringify({v:2,aid:S.aid,lid:S.lid,raw:S.raw,ilk:false}))}catch(e){}
+  S.aid=n.aid;S.ilk=false;S.pw=n.pw;
+  try{localStorage.setItem(LKEY+'.oturum',JSON.stringify({v:2,aid:S.aid,lid:S.lid,raw:S.raw,ilk:false,pw:n.pw}))}catch(e){}
   devStat={};loadDevStat();
   return n.pw;
 }
