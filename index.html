@@ -150,6 +150,7 @@ h3{font-size:19px;margin:28px 0 2px}
 .rem span{flex:1}
 .rem button{min-height:44px;font-size:15px}
 main{padding-bottom:100px}
+.dr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}.dr label{display:grid;gap:3px;font-size:14px;color:var(--mut)}.dr input{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--bg);color:var(--ink);font-size:16px}
 nav.tabs button{font-size:16px;padding:0 2px}
 .ck{font-size:14px;font-weight:700;color:var(--mut);margin-bottom:6px}
 #cLink .lk{margin-top:12px;background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px}
@@ -393,7 +394,7 @@ const LKEY='eldenDefter.v1';
 
 const recs=new Map();
 const isler=new Map();
-let tab='bugun',det=null,tablo=false,per={k:'ay'};
+let tab='bugun',det=null,tablo=false,per={k:'bugun',from:'',to:''};
 let yon=null,editId=null,editIsId=null,open=false,kind='odeme',link=null,jobDet=null;
 const touched=new Set();
 const F={kisi:$('fK'),tutar:$('fT'),para:$('fP'),odeme:$('fO'),santiye:$('fS'),tarih:$('fD'),not:$('fN'),ad:$('fA')};
@@ -588,15 +589,29 @@ function personRows(list,key){
 }
 function backupNeeded(){const t=+(lsGet('bak')||0);return recs.size>=10&&(!t||Date.now()-t>14*864e5)}
 
-const PER=[['ay','Bu ay'],['gecen','Geçen ay'],['yil','Bu yıl'],['tum','Hepsi']];
+const PER=[['bugun','Bugün'],['hafta','Bu hafta'],['ay','Bu ay'],['gecen','Geçen ay'],['tum','Hepsi'],['ozel','Tarih seç']];
 function range(){
   const d=new Date(),y=d.getFullYear(),m=d.getMonth();
+  if(per.k==='bugun')return [today(),today()];
+  if(per.k==='hafta'){const wd=(d.getDay()+6)%7;return [ymd(new Date(y,m,d.getDate()-wd)),ymd(new Date(y,m,d.getDate()-wd+6))]}
   if(per.k==='ay')return [ymd(new Date(y,m,1)),ymd(new Date(y,m+1,0))];
   if(per.k==='gecen')return [ymd(new Date(y,m-1,1)),ymd(new Date(y,m,0))];
-  if(per.k==='yil')return [y+'-01-01',y+'-12-31'];
+  if(per.k==='ozel'){let a=per.from||today(),b=per.to||today();if(a>b)[a,b]=[b,a];return [a,b]}
   return ['0000-01-01','9999-12-31'];
 }
-function perLabel(){const [a]=range();if(per.k==='ay'||per.k==='gecen')return monthName(a.slice(0,7));if(per.k==='yil')return a.slice(0,4)+' yılı';return 'Tüm kayıtlar'}
+function perLabel(){
+  const [a,b]=range();
+  if(per.k==='bugun')return 'Bugün ('+dShort(a)+')';
+  if(per.k==='hafta')return 'Bu hafta ('+dShort(a).slice(0,5)+' – '+dShort(b).slice(0,5)+')';
+  if(per.k==='ay'||per.k==='gecen')return monthName(a.slice(0,7));
+  if(per.k==='ozel')return a===b?dShort(a):dShort(a)+' – '+dShort(b);
+  return 'Tüm kayıtlar';
+}
+function chipsH(){
+  let h='<div class="chips">'+PER.map(([k,l])=>'<button data-per="'+k+'" aria-pressed="'+(per.k===k)+'">'+l+'</button>').join('')+'</div>';
+  if(per.k==='ozel'){const [a,b]=range();h+='<div class="dr"><label>Başlangıç<input type="date" id="pf" value="'+a+'"></label><label>Bitiş<input type="date" id="pt" value="'+b+'"></label></div>'}
+  return h;
+}
 const inRange=()=>{const [a,b]=range();return all().filter(r=>r.tarih>=a&&r.tarih<=b)};
 
 function render(){
@@ -609,9 +624,10 @@ function render(){
   let h='';
   if(tablo){
     const list=inRange().slice().reverse(),ts=sums(list);
+    if(!list.length){h='<button class="back" id="back">‹ Geri</button><h2 class="ph">Tablo</h2>'+chipsH()+'<p class="empty">'+esc(perLabel())+' için kayıt yok.</p>';$('view').innerHTML=h;return}
     const tr=r=>'<tr data-id="'+esc(r.id)+'"><td>'+esc(dShort(r.tarih).slice(0,5))+'</td><td>'+esc(r.kisi||'')+'</td><td class="n o">'+(r.yon==='o'?esc(money(r.tutar,r.para)):'')+'</td><td class="n i">'+(r.yon==='i'?esc(money(r.tutar,r.para)):'')+'</td><td>'+esc(r.santiye||'')+'</td><td>'+esc([r.odeme!=='Nakit'?r.odeme:'',r.not].filter(Boolean).join(', '))+'</td></tr>';
     const pg=grp(list,r=>r.kisi).filter(x=>x.name!=='—').sort((a,b)=>a.name.localeCompare(b.name,'tr'));
-    h='<button class="back" id="back">‹ Geri</button><h2 class="ph">'+esc(perLabel())+'</h2>'
+    h='<button class="back" id="back">‹ Geri</button><h2 class="ph">Tablo</h2>'+chipsH()+'<p class="note">'+esc(perLabel())+' · '+list.length+' kayıt</p>'
      +'<div class="xl"><table><thead><tr><th>Tarih</th><th>Kişi</th><th class="n">Verilen</th><th class="n">Alınan</th><th>Şantiye / iş</th><th>Not</th></tr></thead><tbody>'+list.map(tr).join('')+'</tbody><tfoot><tr><td colspan="2">TOPLAM</td><td class="n o">'+esc(fmtSide(ts,'o'))+'</td><td class="n i">'+esc(fmtSide(ts,'i'))+'</td><td colspan="2"></td></tr></tfoot></table></div>'
      +'<h3>Kişilere göre toplam</h3><div class="xl"><table><thead><tr><th>Kişi</th><th class="n">Verilen</th><th class="n">Alınan</th></tr></thead><tbody>'+pg.map(x=>'<tr><td>'+esc(x.name)+'</td><td class="n o">'+esc(fmtSide(x.s,'o'))+'</td><td class="n i">'+esc(fmtSide(x.s,'i'))+'</td></tr>').join('')+'</tbody></table></div>'
      +'<p class="note">Tabloyu sağa kaydırarak tüm sütunları görebilirsiniz.</p>';
@@ -655,11 +671,11 @@ function render(){
     h=pr?'<p class="note">Kişiye dokunun, ona ne verildiğini ve ondan ne alındığını görün.</p>'+pr:'<p class="empty">Kayıt girdikçe kişiler burada listelenir.</p>';
   }else{
     const list=inRange(),rs=sums(list);
-    h='<div class="chips">'+PER.map(([k,l])=>'<button data-per="'+k+'" aria-pressed="'+(per.k===k)+'">'+l+'</button>').join('')+'</div>'
+    h=chipsH()
      +'<div class="tw"><div class="o"><span>Verilen</span><b>'+esc(fmtSide(rs,'o'))+'</b></div><div class="i"><span>Alınan</span><b>'+esc(fmtSide(rs,'i'))+'</b></div></div>'
      +'<p class="note">'+esc(perLabel())+' · '+list.length+' kayıt</p>';
     if(list.length){
-      h+='<div class="btns"><button class="btn main" data-a="tablo">Tabloyu göster</button><button class="btn ghost" data-a="xlsx">Excel dosyasını WhatsApp’tan gönder</button></div><p class="note" style="font-size:13px">Dosya göndermek için açılan listeden WhatsApp’ı seçin, sonra kişiyi seçin.</p>';
+      h+='<div class="btns"><button class="btn main" data-a="tablo">Tabloyu göster</button><button class="btn ghost" data-a="xlsx">Excel dosyası gönder</button><button class="btn ghost" data-a="wa">Yazılı özet gönder</button></div><p class="note" style="font-size:13px">Göndermek için açılan listeden WhatsApp’ı, sonra kişiyi seçin.</p>';
       h+='<h3>Kişilere göre</h3>'+(personRows(list,'kisi')||'<p class="note">İsim yazılmamış.</p>');
       if(list.some(r=>r.santiye))h+='<h3>Şantiyelere göre</h3>'+personRows(list,'santiye');
       const ms=grp(list,r=>r.tarih.slice(0,7)).sort((a,b)=>b.name.localeCompare(a.name));
@@ -676,13 +692,45 @@ function render(){
 function reportText(){
   const list=inRange(),s=sums(list);
   const g=fn=>grp(list,fn).filter(x=>x.name!=='—').sort((a,b)=>vol(b)-vol(a)).map(x=>'• '+x.name+': verilen '+fmtSide(x.s,'o')+', alınan '+fmtSide(x.s,'i')).join('\n');
-  let t='*Elden defter · '+perLabel()+'*\nVerilen: '+fmtSide(s,'o')+'\nAlınan: '+fmtSide(s,'i')+'\n\n*Kişiler*\n'+g(r=>r.kisi);
+  let t='*Elden defter · '+perLabel()+'*\nVerilen: '+fmtSide(s,'o')+'\nAlınan: '+fmtSide(s,'i');
+  if(list.length)t+='\n\n*Kişiler*\n'+g(r=>r.kisi);
   if(list.some(r=>r.santiye))t+='\n\n*Şantiyeler*\n'+g(r=>r.santiye);
+  const op=[...isler.values()].filter(j=>!isDone(j));
+  const o=op.filter(j=>j.yon==='o'),i=op.filter(j=>j.yon==='i');
+  const jl=l=>l.map(j=>'• '+(j.ad||'İş')+(j.kisi?' ('+j.kisi+')':'')+': kalan '+money(kalan(j),j.para)+' / toplam '+money(j.toplam,j.para)).join('\n');
+  if(o.length)t+='\n\n*Ödeyeceklerim (kalan)*\n'+jl(o);
+  if(i.length)t+='\n\n*Alacaklarım (kalan)*\n'+jl(i);
   return t;
 }
 async function shareText(text){
   try{if(navigator.share&&/android|iphone|ipad|ipod/i.test(navigator.userAgent)){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text);toast('Kopyalandı, WhatsApp’a yapıştırın')}catch(e){toast('Gönderilemedi')}
+}
+function makeCsv(){
+  const list=inRange().slice().reverse(),s=sums(list);
+  const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=[['Elden defter raporu',perLabel()],[]];
+  rows.push(['ÖZET','Para','Verilen','Alınan']);Object.keys(s).forEach(p=>rows.push(['',p,s[p].o,s[p].i]));
+  rows.push([],['KİŞİLER','Para','Verilen','Alınan']);
+  grp(list,r=>r.kisi).sort((a,b)=>vol(b)-vol(a)).forEach(x=>Object.keys(x.s).forEach(p=>rows.push([x.name==='—'?'(yazılmamış)':x.name,p,x.s[p].o,x.s[p].i])));
+  if(isler.size){rows.push([],['İŞLER','Kişi','Tür','Toplam','Ödenen / alınan','Kalan','Durum']);[...isler.values()].forEach(j=>rows.push([j.ad,j.kisi,j.yon==='o'?'Ödeyeceğim':'Alacağım',j.toplam,paid(j),Math.max(0,kalan(j)),isDone(j)?'Bitti':'Devam ediyor']))}
+  rows.push([],['KAYITLAR','Kişi','Yön','Tutar','Para','Ödeme','Şantiye / iş','Not']);
+  list.forEach(r=>{const jb=r.isId?isler.get(r.isId):null;rows.push([dShort(r.tarih),r.kisi,r.yon==='i'?'Alındı':'Verildi',r.tutar,r.para||'TL',r.odeme,jb?jb.ad:r.santiye,r.not])});
+  return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+}
+const fname=()=>('Elden defter '+perLabel()).replace(/[()]/g,'').replace(/[^\p{L}\p{N} ._-]/gu,'-').replace(/\s+/g,' ').trim();
+async function sendExcel(){
+  const mobile=/android|iphone|ipad|ipod/i.test(navigator.userAgent),name=fname(),title='Elden defter raporu';
+  const x=makeXlsx(),fx=new File([x],name+'.xlsx',{type:x.type});
+  if(mobile&&navigator.canShare){
+    try{
+      if(navigator.canShare({files:[fx]})){await navigator.share({files:[fx],title});return}
+      const fc=new File([makeCsv()],name+'.csv',{type:'text/csv'});
+      if(navigator.canShare({files:[fc]})){await navigator.share({files:[fc],title});return}
+    }catch(e){if(e&&e.name==='AbortError')return}
+  }
+  const u=URL.createObjectURL(x);const a=document.createElement('a');a.href=u;a.download=name+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  if(mobile)toast('Dosya telefona indirildi. WhatsApp’ta ataç → Belge ile gönderebilirsiniz.');
 }
 async function shareFile(blob,name,title){
   const file=new File([blob],name,{type:blob.type});
@@ -734,6 +782,7 @@ function makeXlsx(){
   const s=sums(list);
   const ozet=[[B('Elden defter raporu')],['Dönem',perLabel()],['Hazırlanma',new Date().toLocaleString('tr-TR')],['Kayıt sayısı',list.length],[],[B('Para'),B('Verilen'),B('Alınan'),B('Kasa farkı (alınan − verilen)')]];
   Object.keys(s).forEach(p=>ozet.push([p,s[p].o,s[p].i,s[p].i-s[p].o]));
+  ozet.push([],[B('Yazılı özet')]);reportText().replace(/\*/g,'').split('\n').forEach(l=>ozet.push([l]));
   const months=[[B('Ay'),B('Para'),B('Verilen'),B('Alınan'),B('Net (verilen − alınan)'),B('Kayıt sayısı')]];
   grp(list,r=>r.tarih.slice(0,7)).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>Object.keys(x.s).forEach(p=>months.push([monthName(x.name),p,x.s[p].o,x.s[p].i,x.s[p].o-x.s[p].i,x.list.filter(r=>(r.para||'TL')===p).length])));
   const kay=[[B('Tarih'),B('Kişi'),B('Yön'),B('Tutar'),B('Para'),B('Ödeme'),B('Şantiye / iş'),B('Not')]];
@@ -783,11 +832,11 @@ $('view').addEventListener('click',e=>{
   const jb=e.target.closest('.job');if(jb){jobDet=jb.dataset.job;render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8});return}
   const tr2=e.target.closest('[data-try]');if(tr2){$('q').value=tr2.dataset.try;touched.clear();editId=editIsId=null;fillFromText();window.scrollTo({top:0,behavior:'smooth'});return}
   const xr=e.target.closest('.xl tr[data-id]');if(xr){startEdit(xr.dataset.id);return}
-  const pb=e.target.closest('button[data-per]');if(pb){per.k=pb.dataset.per;render();return}
+  const pb=e.target.closest('button[data-per]');if(pb){per.k=pb.dataset.per;if(per.k==='ozel'&&!per.from){const d=new Date();per.from=ymd(new Date(d.getFullYear(),d.getMonth(),1));per.to=today()}render();return}
   const a=e.target.closest('[data-a]');if(!a)return;
   const act=a.dataset.a;
   if(act==='tablo'){tablo=true;render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8});return}
-  if(act==='xlsx')shareFile(makeXlsx(),'Elden defter - '+perLabel()+'.xlsx','Elden defter raporu');
+  if(act==='xlsx')sendExcel();
   else if(act==='wa')shareText(reportText());
   else if(act==='bak')backup();
   else if(act==='jedit')startEditIs(jobDet);
@@ -795,6 +844,7 @@ $('view').addEventListener('click',e=>{
   else if(act==='jdel')removeIs(jobDet);
   else if(act==='imp')$('imp').click();
 });
+$('view').addEventListener('change',e=>{if(e.target.id==='pf'||e.target.id==='pt'){per[e.target.id==='pf'?'from':'to']=e.target.value;render()}});
 $('imp').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{
