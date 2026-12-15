@@ -724,7 +724,11 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;showIns
 $('instBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('inst').hidden=true};
 $('instX').onclick=()=>{$('inst').hidden=true;try{localStorage.setItem(LKEY+'.inst','1')}catch(e){}};
 if(!isIOS&&!standalone&&/android/i.test(navigator.userAgent))setTimeout(()=>{if(!deferred)showInst('Uygulama gibi kullanmak için: sağ üstteki <b>⋮</b> menüsünden <b>Ana ekrana ekle</b>yi seçin.',false)},2500);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  const hadCtrl=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl&&!reloaded&&!$('q').value.trim()&&!editId){reloaded=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{});
+}
 }
 </script>
 </body>
