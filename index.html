@@ -144,7 +144,7 @@ header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
 </style>
 <section class="entry w" aria-label="Yeni kayıt">
   <textarea id="q" rows="2" enterkeyhint="done" placeholder="Ne oldu? Örn: Ahmet ustaya 15 bin verdim, Kartal şantiye" aria-label="Ne oldu?"></textarea>
-  <p class="ex" id="ex">Ne olduysa yazın ya da klavyedeki mikrofona söyleyin; gerisini uygulama ayırır. Yazabilecekleriniz:<br>• verdiğiniz ve aldığınız para (<i>Hasan'a 5 bin verdim</i>)<br>• çek ve senet, vadesiyle (<i>betoncuya 200 bin çek verdim, vadesi 15 şubat</i>)<br>• iş anlaşması (<i>Ahmet ustaya tuğla işi için 300 bin vereceğim</i>)<br>• kartla ödeme (<i>İş Bankası kartından 5 bin çektim</i>)<br>• kasa sayımı (<i>kasada 87 bin var</i>)</p>
+  <p class="ex" id="ex">Ne olduysa yazın ya da klavyedeki mikrofona söyleyin; gerisini uygulama ayırır. Yazabilecekleriniz:<br>• verdiğiniz ve aldığınız para (<i>Hasan'a 5 bin verdim</i>)<br>• çek ve senet, vadesiyle (<i>betoncuya 200 bin çek verdim, vadesi 15 şubat</i>)<br>• iş anlaşması (<i>Ahmet ustaya tuğla işi için 300 bin vereceğim</i>)<br>• kartla ödeme (<i>İş Bankası kartından 5 bin çektim</i>)<br>• kasa sayımı (<i>kasada 87 bin var</i>)<br><button class="hl" id="exHelp">Nasıl kullanılır? →</button></p>
   <div id="card" hidden>
     <div id="cKind" class="ck" hidden></div>
     <div id="ask" hidden><div class="ask" id="askT">Para verdiniz mi, aldınız mı?</div></div>
@@ -213,6 +213,8 @@ h3{font-size:19px;margin:28px 0 2px}
 .rem span{flex:1}
 .rem button{min-height:44px;font-size:15px}
 main{padding-bottom:100px}
+.hp{background:var(--card);border-radius:16px;padding:14px 16px;margin-top:12px}.hp b{font-size:18px}.hp p{margin:4px 0 8px;color:var(--mut);font-size:15px}.hp .exb{margin:0;background:var(--bg)}
+.hl{border:0;background:none;color:var(--blue);font-weight:600;font-size:15px;min-height:40px;padding:0}
 .el{padding:12px 2px;border-bottom:1px solid var(--line)}
 .el .h{display:flex;gap:10px;align-items:baseline}.el .h span{flex:1;font-weight:600;overflow-wrap:anywhere}.el .h b{white-space:nowrap}
 .el .h b.o{color:var(--red)}.el .h b.i{color:var(--blue)}
@@ -514,7 +516,7 @@ const recs=new Map();
 const isler=new Map();
 const uyeler=new Map();
 const kasalar=new Map();
-let tab='bugun',det=null,tablo=false,ekstre=null,cihazlar=false,devStat={},rmArm=null,newDev=null,per={k:'bugun',from:'',to:''};
+let tab='bugun',det=null,tablo=false,ekstre=null,yardim=false,cihazlar=false,devStat={},rmArm=null,newDev=null,per={k:'bugun',from:'',to:''};
 let yon=null,editId=null,editIsId=null,open=false,kind='odeme',link=null,jobDet=null;
 const touched=new Set();
 const F={kisi:$('fK'),tutar:$('fT'),para:$('fP'),odeme:$('fO'),santiye:$('fS'),tarih:$('fD'),not:$('fN'),ad:$('fA'),vade:$('fV'),kart:$('fC')};
@@ -672,7 +674,7 @@ function startEditIs(id){
   for(const k in F)touched.add(k);touched.add('yon');touched.add('kind');touched.add('link');
   card();window.scrollTo({top:0,behavior:'smooth'});
 }
-function goTab(t){tab=t;det=null;tablo=false;ekstre=null;jobDet=null;cihazlar=false;newDev=null}
+function goTab(t){tab=t;det=null;tablo=false;ekstre=null;yardim=false;jobDet=null;cihazlar=false;newDev=null}
 function save(){
   const t=amtOf(F.tutar.value);
   if(kind==='kasa'){
@@ -795,7 +797,8 @@ function render(){
   $('dlC').innerHTML=uniq('kart').map(v=>'<option value="'+esc(v)+'">').join('');
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
   let h='';
-  if(ekstre){h=ekstreH()}
+  if(yardim){h=helpH()}
+  else if(ekstre){h=ekstreH()}
   else if(cihazlar){
     const st=devStat[S.aid]||{};const used=['s1','s2','s3'].filter(k=>st[k]).length;
     h='<button class="back" id="back">‹ Geri</button><h2 class="ph">Şifre ve cihazlar</h2>'
@@ -872,7 +875,7 @@ function render(){
     else h+='<p class="tip">Çek ya da senet verdiğinizde veya aldığınızda vadesini yazın, burada takip edilir. Örnek: <i>betoncuya 200 bin çek verdim, vadesi 15 şubat</i></p>';
     const bt=+(lsGet('bak')||0);
     h+='<h3>Banka ekstresi ve hesap dökümü</h3><p class="tip" style="margin-top:4px">Bankanın gönderdiği kredi kartı ekstresini ya da hesap dökümünü (PDF, Excel ya da CSV) yükleyin. Hareketler çıkarılır, yazdığınız kart ve havale kayıtlarıyla eşleştirilir; kalanları siz düzenleyip deftere eklersiniz.</p><div class="btns"><button class="btn ghost" data-a="ekstre">Ekstre / hesap dökümü yükle (PDF, Excel, CSV)</button></div>';
-    if(S)h+='<div class="btns" style="margin-top:30px"><button class="btn ghost" data-a="cihaz">Şifre ve cihazlar</button></div>';
+    if(S)h+='<div class="btns" style="margin-top:30px"><button class="btn ghost" data-a="help">Nasıl kullanılır?</button><button class="btn ghost" data-a="cihaz">Şifre ve cihazlar</button></div>';
     h+='<div class="bk"><h3>Defteriniz</h3><p>'+(S?'Kayıtlar şifreyle kilitlenip internette saklanır, şifreyi bilen cihazlarınızda kendiliğinden eşitlenir. Şifreyi bilmeyen kimse göremez.':'Kayıtlar sadece bu telefonda durur.')+' İsterseniz ayrıca yedek dosyası alabilirsiniz.'+(bt?' Son yedek: '+esc(new Date(bt).toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))+'.':'')+'</p><div class="two"><button data-a="bak">Yedek al</button><button data-a="imp">Yedeği geri yükle</button></div>'+(S?'<button class="lnk" data-a="out" style="margin-top:10px;border:0;background:none;color:var(--red);min-height:44px;padding:0">'+(outArm?'Çıkmak için tekrar dokunun':'Bu cihazda defterden çık')+'</button>':'')+'</div>';
   }
   $('view').innerHTML=h;
@@ -890,7 +893,7 @@ function cekSoonH(){
 }
 /* ekstre */
 const AYL2=['ocak','şubat','mart','nisan','mayıs','haziran','temmuz','ağustos','eylül','ekim','kasım','aralık'];
-const SKIPL=/D[ÖO]NEM BORCU|ASGAR[İI]|^TOPLAM|\bTOPLAM\b|HESAP KES[İI]M|SON [ÖO]DEME TAR|KULLANILAB|L[İI]M[İI]T|[ÖO]NCEK[İI] D[ÖO]NEM|DEVREDEN|BAK[İI]YE/i;
+const SKIPL=/TOPLAMI|D[ÖO]NEM BORCU|ASGAR[İI]|^TOPLAM|\bTOPLAM\b|HESAP KES[İI]M|SON [ÖO]DEME TAR|KULLANILAB|L[İI]M[İI]T|[ÖO]NCEK[İI] D[ÖO]NEM|DEVREDEN|BAK[İI]YE/i;
 function hk(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return 'x'+h.toString(36)+t.length}
 function parseEkstre(lines){
   const out=[];
@@ -967,10 +970,10 @@ function parseDokum(lines){
   }
   return out;
 }
-const titleTr=t=>lo(t).replace(/(^|[\s./-])([a-zçğıöşü])/g,(m,a,b)=>a+b.toLocaleUpperCase('tr'));
+const titleTr=t=>String(t).split(/(\s+)/).map(w=>(/[ÇĞİÖŞÜçğıöşü]/.test(w)?lo(w):w.toLowerCase())).join('').replace(/(^|[\s./-])([a-zçğıöşü])/g,(m,a,b)=>a+b.toLocaleUpperCase('tr'));
 /*DOC_START*/
 const AYL3=['ocak','şubat','mart','nisan','mayıs','haziran','temmuz','ağustos','eylül','ekim','kasım','aralık'];
-const JUNKROW=/HARCAMALARINIZ|HARCAMALAR\b|PROGRAM ORTAK|^D[İI]ĞER$|^TOPLAM|^\d{4}\s?\d{0,2}\*{2,}[\d*\s]*(?!.*ATM)[A-ZÇĞİÖŞÜ]|numaralı sanal|^Sayfa\b|^bosluk$|Dönem İçi İşlemler/i;
+const JUNKROW=/^\s*\*{2,}|\*{3}\s*$|HARCAMALARINIZ|HARCAMALAR\b|PROGRAM ORTAK|^D[İI]ĞER$|^TOPLAM|^\d{4}\s?\d{0,2}\*{2,}[\d*\s]*(?!.*ATM)[A-ZÇĞİÖŞÜ]|numaralı sanal|^Sayfa\b|^bosluk$|Dönem İçi İşlemler/i;
 function rowToks(row){
   const dates=[],amts=[];let text='';
   for(const it of row.items){
@@ -1035,6 +1038,13 @@ function parseDoc(pages){
       let best=null,bd=1e9;
       for(const a of anchors){const d=Math.abs(a.r.y-x.r.y);if(d>gap*1.7)continue;const score=d-(a.own?0:gap*0.8);if(score<bd){bd=score;best=a}}
       if(best)best.parts.push({y:x.r.y,t:txt});
+    }
+    const lastY=anchors.length?Math.max(...anchors.map(a=>a.r.y)):-1;
+    if(!col.bakiye)for(const x of info){
+      if(x.used||x.d||!x.hasA||x.r.y>lastY)continue;
+      const txt=descOf(x.r,[...x.t.amts]);if(!txt||!/[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(txt)||JUNKROW.test(txt)||SKIPL.test(txt)||/TOPLAM|DEV[İI]R|BAK[İI]YE/i.test(txt))continue;
+      const p=x.p,main=p.tutar||p.borc||p.alacak;
+      recs.push({tarih:null,aciklama:txt,tutar:main.v,sg:main.sg,bakiye:null,y:x.r.y});
     }
     for(const a of anchors){
       const segs=[{y:a.r.y,t:a.own},...a.parts].filter(s=>s.t).sort((p,q)=>p.y-q.y).map(s=>s.t);
@@ -1156,7 +1166,11 @@ async function readPdf(file,password){
     if(!full.trim()){ekstre.state='bos';render();return}
     if(!ekstre.kart)ekstre.kart=bankOf(full);
     let res=null;try{res=parseDoc(pages)}catch(x){res=null}
-    if(res&&res.rows.length){ekstre.tur=res.tur||docType(full);ekstre.lines=ekstre.tur==='dokum'?finishDokum(res.rows):finishEkstre(res.rows)}
+    if(res&&res.rows.length){
+      const km=full.match(/(?:Hesap Kesim Tarihi|Ekstre tarihi|Ekstre Tarihi|Kesim Tarihi)\s*:?\s*(\d{1,2})[./](\d{1,2})[./](\d{4})/i);
+      const kes=km?km[3]+'-'+pad(km[2])+'-'+pad(km[1]):res.rows.map(r=>r.tarih).filter(Boolean).sort().pop();
+      res.rows.forEach(r=>{if(!r.tarih)r.tarih=kes});
+      ekstre.tur=res.tur||docType(full);ekstre.lines=ekstre.tur==='dokum'?finishDokum(res.rows):finishEkstre(res.rows)}
     else{ekstre.tur=docType(full);ekstre.lines=ekstre.tur==='dokum'?parseDokum(lines):parseEkstre(lines)}
     ekstre.state=ekstre.lines.length?'hazir':'tanimsiz';
     matchEkstre(ekstre);render();
@@ -1284,6 +1298,18 @@ function ekstreSave(){
   toast(a+' kayıt eklendi'+(m?', '+m+' kayıt '+(ex.tur==='dokum'?'dökümle':'ekstreyle')+' doğrulandı':'')+' ✓');
 }
 
+function helpH(){
+  const T=(n,b,ex,sub)=>'<div class="hp"><b>'+n+'</b><p>'+b+'</p>'+(ex?'<button class="exb" data-try="'+esc(ex)+'">“'+esc(ex)+'”<small>'+sub+'</small></button>':'')+'</div>';
+  return '<button class="back" id="back">‹ Geri</button><h2 class="ph">Nasıl kullanılır?</h2>'
+   +'<p class="note">Kâğıda, deftere, WhatsApp’a not almaya son. Elden verdiğin, aldığın her parayı tek cümleyle yaz; gerisini uygulama hesaplar.</p>'
+   +T('1. Ne olduysa yaz','Üstteki kutuya WhatsApp’a yazar gibi yaz ya da klavyedeki mikrofona söyle. Altta çıkan kartı kontrol et, Kaydet’e bas. Yanlış anladıysa “Düzelt”.','Ahmet ustaya 15 bin verdim, Kartal şantiye','Dokun, dene')
+   +T('2. İş anlaşması','Bir işi toptan anlaştıysan bir kez yaz. Sonra her ödemeyi normal yaz, kalan borç kendiliğinden düşer. İşler sekmesinden takip edersin.','Ahmet ustaya C blok tuğla işi için toplam 300 bin vereceğim','Dokun, dene')
+   +T('3. Çek ve senet','Vadesiyle yaz. Vadesi yaklaşınca Bugün ekranında uyarı çıkar, ödeyince “Ödendi” dersin.','Betoncuya 200 bin çek verdim, vadesi 15 şubat','Dokun, dene')
+   +T('4. Kasa','Akşam kasayı say, yaz. Nakit giriş çıkışlar kendiliğinden eklenip düşer; tutmazsa farkı söyler.','Kasada 50 bin var','Dokun, dene')
+   +T('5. Kart ve banka','Ay sonunda bankanın ekstresini ya da hesap dökümünü (PDF, Excel) Rapor’dan yükle. Yazdıkların kendiliğinden eşleşir, kalanlara kime olduğunu yazıp eklersin.','','')
+   +T('6. Rapor','Kime ne verdin, kimden ne aldın, bu ay ne gitti… Rapor sekmesinde. Tabloyu açar, Excel ya da yazılı özet olarak WhatsApp’tan gönderirsin.','','')
+   +T('7. Senin defterin','Kayıtlar şifrenle kilitli; şifreyi bilmeyen kimse göremez. Şifren en fazla 3 cihazında (bilgisayar, telefon) çalışır, hepsi aynı anda güncellenir. Telefon kaybolursa: Rapor → Şifre ve cihazlar → Şifreyi değiştir.','','');
+}
 /* report export */
 function reportText(){
   const list=inRange(),s=sums(list);
@@ -1469,6 +1495,7 @@ document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target
 $('view').addEventListener('click',e=>{
   const r=e.target.closest('.row');if(r){startEdit(r.dataset.id);return}
   const p=e.target.closest('.pr');if(p){det={k:p.dataset.p,v:p.dataset.v};render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8});return}
+  if(e.target.id==='back'&&yardim){yardim=false;render();return}
   if(e.target.id==='back'&&ekstre){ekstre=null;render();return}
   if(e.target.id==='back'){if(cihazlar){cihazlar=false;newDev=null}else if(jobDet)jobDet=null;else{det=null;tablo=false}render();return}
   const xo=e.target.closest('button[data-exi][data-op]');if(xo&&ekstre){const l=ekstre.lines[+xo.dataset.exi];const op=xo.dataset.op;if(op==='cikar')l.durum='atla',l.neden=l.neden||'Çıkarıldı';else if(op==='yonI')l.yon='i';else if(op==='yonO')l.yon='o';else if(op==='ters')l.yon=l.yon==='i'?'o':'i';else if(op==='ekle')l.durum='yeni';else if(op==='ayir'){l.durum='yeni';l.rid=null}render();return}
@@ -1486,6 +1513,7 @@ $('view').addEventListener('click',e=>{
   if(act==='xlsx')sendExcel();
   else if(act==='wa')shareText(reportText());
   else if(act==='bak')backup();
+  else if(act==='help'){yardim=true;render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})}
   else if(act==='ekstre'){$('pdfIn').click()}
   else if(act==='exSave')ekstreSave();
   else if(act==='exPw'){const pw=($('exPwIn').value||'').trim();if(pw&&ekstre&&ekstre.file)readPdf(ekstre.file,pw)}
@@ -1503,6 +1531,7 @@ $('view').addEventListener('click',e=>{
   else if(act==='imp')$('imp').click();
 });
 $('view').addEventListener('change',e=>{if(e.target.id==='pf'||e.target.id==='pt'){per[e.target.id==='pf'?'from':'to']=e.target.value;render()}});
+$('exHelp').onclick=()=>{ekstre=null;cihazlar=false;jobDet=null;det=null;tablo=false;yardim=true;render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})};
 $('pdfIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;ekstre={kart:''};if(/\.xlsx?$/i.test(f.name)||/spreadsheet|ms-excel/.test(f.type))readXls(f);else if(/\.csv$/i.test(f.name)||/csv|text\/plain/.test(f.type))readCsv(f);else readPdf(f);window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})};
 $('view').addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.exi&&t.dataset.f&&ekstre){ekstre.lines[+t.dataset.exi][t.dataset.f]=t.value}else if(t.id==='exKart'&&ekstre){ekstre.kart=t.value}});
 $('imp').onchange=async e=>{
