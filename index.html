@@ -146,6 +146,14 @@ h3{font-size:19px;margin:28px 0 2px}
 .rem span{flex:1}
 .rem button{min-height:44px;font-size:15px}
 main{padding-bottom:100px}
+.xl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;-webkit-overflow-scrolling:touch}
+.xl table{border-collapse:collapse;font-size:14px;min-width:100%;white-space:nowrap}
+.xl th{background:light-dark(#e8f0f7,#16304d);text-align:start;font-weight:700;padding:9px 10px;border-right:1px solid var(--line);position:sticky;top:0}
+.xl td{padding:9px 10px;border-top:1px solid var(--line);border-right:1px solid var(--line)}
+.xl tbody tr:nth-child(even) td{background:light-dark(#f7fafc,#0f1f33)}
+.xl tbody tr[data-id]{cursor:pointer}
+.xl .n{text-align:end}.xl td.o{color:var(--red)}.xl td.i{color:var(--blue)}
+.xl tfoot td{font-weight:700;border-top:2px solid var(--ink)}
 </style>
 <main class="w">
   <nav class="tabs" role="tablist">
@@ -341,7 +349,7 @@ const monthName=s=>{const [y,m]=s.split('-').map(Number);return new Date(y,m-1,1
 const LKEY='eldenDefter.v1';
 
 const recs=new Map();
-let tab='bugun',det=null,per={k:'ay'};
+let tab='bugun',det=null,tablo=false,per={k:'ay'};
 let yon=null,editId=null,open=false;
 const touched=new Set();
 const F={kisi:$('fK'),tutar:$('fT'),para:$('fP'),odeme:$('fO'),santiye:$('fS'),tarih:$('fD'),not:$('fN')};
@@ -477,7 +485,15 @@ function render(){
   $('dlS').innerHTML=k.santiye.map(v=>'<option value="'+esc(v)+'">').join('');
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
   let h='';
-  if(det){
+  if(tablo){
+    const list=inRange().slice().reverse(),ts=sums(list);
+    const tr=r=>'<tr data-id="'+esc(r.id)+'"><td>'+esc(dShort(r.tarih).slice(0,5))+'</td><td>'+esc(r.kisi||'')+'</td><td class="n o">'+(r.yon==='o'?esc(money(r.tutar,r.para)):'')+'</td><td class="n i">'+(r.yon==='i'?esc(money(r.tutar,r.para)):'')+'</td><td>'+esc(r.santiye||'')+'</td><td>'+esc([r.odeme!=='Nakit'?r.odeme:'',r.not].filter(Boolean).join(', '))+'</td></tr>';
+    const pg=grp(list,r=>r.kisi).filter(x=>x.name!=='—').sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+    h='<button class="back" id="back">‹ Geri</button><h2 class="ph">'+esc(perLabel())+'</h2>'
+     +'<div class="xl"><table><thead><tr><th>Tarih</th><th>Kişi</th><th class="n">Verilen</th><th class="n">Alınan</th><th>Şantiye / iş</th><th>Not</th></tr></thead><tbody>'+list.map(tr).join('')+'</tbody><tfoot><tr><td colspan="2">TOPLAM</td><td class="n o">'+esc(fmtSide(ts,'o'))+'</td><td class="n i">'+esc(fmtSide(ts,'i'))+'</td><td colspan="2"></td></tr></tfoot></table></div>'
+     +'<h3>Kişilere göre toplam</h3><div class="xl"><table><thead><tr><th>Kişi</th><th class="n">Verilen</th><th class="n">Alınan</th></tr></thead><tbody>'+pg.map(x=>'<tr><td>'+esc(x.name)+'</td><td class="n o">'+esc(fmtSide(x.s,'o'))+'</td><td class="n i">'+esc(fmtSide(x.s,'i'))+'</td></tr>').join('')+'</tbody></table></div>'
+     +'<p class="note">Tabloyu sağa kaydırarak tüm sütunları görebilirsiniz.</p>';
+  }else if(det){
     const list=all().filter(r=>lo(r[det.k]||'')===lo(det.v)),ps=sums(list);
     h='<button class="back" id="back">‹ Geri</button><h2 class="ph">'+esc(det.v)+'</h2>'
      +'<div class="tw"><div class="o"><span>Toplam verilen</span><b>'+esc(fmtSide(ps,'o'))+'</b></div><div class="i"><span>Toplam alınan</span><b>'+esc(fmtSide(ps,'i'))+'</b></div></div>'
@@ -494,7 +510,7 @@ function render(){
      +'<div class="tw"><div class="o"><span>Verilen</span><b>'+esc(fmtSide(rs,'o'))+'</b></div><div class="i"><span>Alınan</span><b>'+esc(fmtSide(rs,'i'))+'</b></div></div>'
      +'<p class="note">'+esc(perLabel())+' · '+list.length+' kayıt</p>';
     if(list.length){
-      h+='<div class="btns"><button class="btn main" data-a="xlsx">Excel olarak gönder</button><button class="btn ghost" data-a="wa">WhatsApp’a özet gönder</button></div>';
+      h+='<div class="btns"><button class="btn main" data-a="tablo">Tabloyu göster</button><button class="btn ghost" data-a="xlsx">Excel dosyasını WhatsApp’tan gönder</button></div><p class="note" style="font-size:13px">Dosya göndermek için açılan listeden WhatsApp’ı seçin, sonra kişiyi seçin.</p>';
       h+='<h3>Kişilere göre</h3>'+(personRows(list,'kisi')||'<p class="note">İsim yazılmamış.</p>');
       if(list.some(r=>r.santiye))h+='<h3>Şantiyelere göre</h3>'+personRows(list,'santiye');
       const ms=grp(list,r=>r.tarih.slice(0,7)).sort((a,b)=>b.name.localeCompare(a.name));
@@ -602,14 +618,16 @@ $('save').onclick=save;
 $('fix').onclick=()=>{open=true;card();setTimeout(()=>F.kisi.focus(),50)};
 $('cancel').onclick=resetForm;
 $('del').onclick=()=>editId&&remove(editId);
-document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){tab=b.dataset.t;det=null;render()}});
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){tab=b.dataset.t;det=null;tablo=false;render()}});
 $('view').addEventListener('click',e=>{
   const r=e.target.closest('.row');if(r){startEdit(r.dataset.id);return}
   const p=e.target.closest('.pr');if(p){det={k:p.dataset.p,v:p.dataset.v};render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8});return}
-  if(e.target.id==='back'){det=null;render();return}
+  if(e.target.id==='back'){det=null;tablo=false;render();return}
+  const xr=e.target.closest('.xl tr[data-id]');if(xr){startEdit(xr.dataset.id);return}
   const pb=e.target.closest('button[data-per]');if(pb){per.k=pb.dataset.per;render();return}
   const a=e.target.closest('[data-a]');if(!a)return;
   const act=a.dataset.a;
+  if(act==='tablo'){tablo=true;render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8});return}
   if(act==='xlsx')shareFile(makeXlsx(),'Elden defter - '+perLabel()+'.xlsx','Elden defter raporu');
   else if(act==='wa')shareText(reportText());
   else if(act==='bak')backup();
