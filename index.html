@@ -529,7 +529,7 @@ const recs=new Map();
 const isler=new Map();
 const uyeler=new Map();
 const kasalar=new Map();
-let tab='bugun',det=null,tablo=false,ekstre=null,yardim=false,menu=false,cihazlar=false,pwShow=false,devStat={},rmArm=null,newDev=null,per={k:'bugun',from:'',to:''};
+let tab='bugun',det=null,tablo=false,ekstre=null,yardim=false,menu=false,cihazlar=false,pwShow=false,mailAsk=false,devStat={},rmArm=null,newDev=null,per={k:'bugun',from:'',to:''};
 let yon=null,editId=null,editIsId=null,open=false,kind='odeme',link=null,jobDet=null;
 const touched=new Set();
 const F={kisi:$('fK'),tutar:$('fT'),para:$('fP'),odeme:$('fO'),santiye:$('fS'),tarih:$('fD'),not:$('fN'),ad:$('fA'),vade:$('fV'),kart:$('fC')};
@@ -845,10 +845,10 @@ function render(){
   else if(cihazlar){
     const st=devStat[S.aid]||{};const used=['s1','s2','s3'].filter(k=>st[k]).length;
     h='<button class="back" id="back">‹ Geri</button><h2 class="ph">Şifre ve cihazlar</h2>'
-     +'<div class="hp" style="margin-top:8px"><b>Şifreniz</b>'+(S.pw?(pwShow?'<code style="display:block;font-size:22px;font-weight:700;color:var(--blue);margin:6px 0;overflow-wrap:anywhere">'+esc(S.pw)+'</code><div class="two"><button class="btn" data-share="'+esc('Elden defter şifrem: '+S.pw)+'" style="font-size:15px;background:var(--ink);color:var(--bg);border-color:var(--ink)">Kendime gönder</button><button class="btn ghost" data-copy="'+esc(S.pw)+'" style="font-size:15px">Kopyala</button></div>':'<p>Unutursanız buradan görebilirsiniz.</p><button class="btn ghost" data-a="pwShow" style="width:100%">Şifremi göster</button>'):'<p>Bu cihazda şifre kayıtlı değil. Şifreyi değiştirirseniz yeni şifre burada hep görünür.</p>')+'</div>'
+     +'<div class="hp" style="margin-top:8px"><b>Şifreniz</b>'+(S.pw?(pwShow?'<code style="display:block;font-size:22px;font-weight:700;color:var(--blue);margin:6px 0;overflow-wrap:anywhere">'+esc(S.pw)+'</code><div class="two"><button class="btn" data-share="'+esc('Elden defter şifrem: '+S.pw)+'" style="font-size:15px;background:var(--ink);color:var(--bg);border-color:var(--ink)">Kendime gönder</button><button class="btn ghost" data-copy="'+esc(S.pw)+'" style="font-size:15px">Kopyala</button></div>'+(mailDone()?'<p class="note" style="margin-top:8px">Şifre mailinize gönderildi'+(lsGet('mail')?' ('+esc(lsGet('mail'))+')':'')+'. <button class="lnk" data-a="mailAgain" style="border:0;background:none;color:var(--blue);padding:0;font:inherit;text-decoration:underline">Tekrar gönder</button></p>':(newDev?'':mailBoxH())):'<p>Unutursanız buradan görebilirsiniz.</p><button class="btn ghost" data-a="pwShow" style="width:100%">Şifremi göster</button>'):'<p>Bu cihazda şifre kayıtlı değil. Şifreyi değiştirirseniz yeni şifre burada hep görünür.</p>')+'</div>'
      +'<p class="note">Bu defterin şifresi en fazla 3 cihazınızda çalışır. '+(st.w?'Şu an <b>'+used+' / 3</b> cihazda kullanılıyor.':'')+'</p>'
      +'<p class="note">Telefonunuz kaybolduysa ya da şifreyi başkası öğrendiyse şifreyi değiştirin. Eski şifre her yerde geçersiz olur; diğer cihazlarınızda yeni şifreyi girmeniz gerekir. Kayıtlarınız kaybolmaz.</p>'
-     +(newDev?pwCard('Yeni şifreniz',newDev.pw,true):'<div class="btns"><button class="btn main" data-a="pwChange">'+(rmArm==='pw'?'Emin misiniz? Tekrar dokunun':'Şifreyi değiştir')+'</button></div>');
+     +(newDev?pwCard('Yeni şifreniz',newDev.pw,true)+(mailDone()?'':mailBoxH()):'<div class="btns"><button class="btn main" data-a="pwChange">'+(rmArm==='pw'?'Emin misiniz? Tekrar dokunun':'Şifreyi değiştir')+'</button></div>');
   }else if(tablo){
     const list=inRange().slice().reverse(),ts=sums(list);
     if(!list.length){h='<button class="back" id="back">‹ Geri</button><h2 class="ph">Tablo</h2>'+chipsH()+'<p class="empty">'+esc(perLabel())+' için kayıt yok.</p>';$('view').innerHTML=h;return}
@@ -877,7 +877,7 @@ function render(){
      +(pj.length?'<h3>İşler</h3>'+pj.map(jobCard).join('')+'<h3>Ödemeler</h3>':'')
      +'<p class="note">'+list.length+' kayıt. Düzeltmek için kayda dokunun.</p>'+byDay(list);
   }else if(tab==='bugun'){
-    h=(S&&S.ilk?'<div class="mig"><span><b>Defterinizi size özel yapın.</b> Bu şifreyi defteri kuran kişi de biliyor. Yeni şifre alırsanız sadece siz bilirsiniz.</span><div class="two"><button data-a="pwOwn">Yeni şifre al</button><button data-a="pwLater">Sonra</button></div></div>':'')
+    h=(S&&!S.ilk&&!mailDone()?mailBoxH():'')+(S&&S.ilk?'<div class="mig"><span><b>Defterinizi size özel yapın.</b> Bu şifreyi defteri kuran kişi de biliyor. Yeni şifre alırsanız sadece siz bilirsiniz.</span><div class="two"><button data-a="pwOwn">Yeni şifre al</button><button data-a="pwLater">Sonra</button></div></div>':'')
      +(migN()?'<div class="mig"><span>Bu cihazda şifreden önce girilmiş <b>'+migN()+' kayıt</b> var. Ortak deftere eklensin mi?</span><div class="two"><button data-a="migY">Evet, ekle</button><button data-a="migN">Hayır</button></div></div>':'')
      +kasaH()+cekSoonH()
      +(td.length?'<h3 style="margin-top:22px">Bugünün kayıtları</h3>'+td.map(rowH).join(''):'<p class="empty">Bugün henüz kayıt yok.</p>');
@@ -1529,6 +1529,7 @@ async function backup(){
 
 /* events */
 $('q').addEventListener('input',fillFromText);
+$('view').addEventListener('keydown',e=>{if(e.target.id==='mailIn'&&e.key==='Enter'){e.preventDefault();mailGo()}});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!$('save').disabled)save()}});
 for(const k in F){F[k].addEventListener('input',()=>{touched.add(k);autoLink();card()});F[k].addEventListener('change',()=>{touched.add(k);autoLink();card()})}
 $('fType').addEventListener('change',()=>{kind=$('fType').value;touched.add('kind');link=null;autoLink();card()});
@@ -1573,6 +1574,10 @@ $('view').addEventListener('click',e=>{
   else if(act==='pwChange'){if(rmArm!=='pw'){rmArm='pw';render();setTimeout(()=>{if(rmArm==='pw'){rmArm=null;render()}},4000);return}rmArm=null;a.disabled=true;changePw().then(pw=>{newDev={pw};render()}).catch(()=>{a.disabled=false;toast('Değiştirilemedi. İnternet bağlantısını kontrol edin.')})}
   else if(act==='out'){if(!outArm){outArm=true;render();setTimeout(()=>{outArm=false;render()},4000)}else logout()}
   else if(act==='pwShow'){pwShow=true;render()}
+  else if(act==='mailGo')mailGo();
+  else if(act==='mailOk'){lsSet('pwMail',S.aid);mailAsk=false;render();toast('Tamam, şifreniz mailinizde')}
+  else if(act==='mailRe'){mailAsk=false;render()}
+  else if(act==='mailAgain'){try{localStorage.removeItem(LKEY+'.pwMail')}catch(e){}mailAsk=false;render()}
   else if(act==='pwOwn'){cihazlar=true;newDev=null;a.disabled=true;changePw().then(pw=>{newDev={pw};render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})}).catch(()=>{a.disabled=false;toast('Değiştirilemedi. İnternet bağlantısını kontrol edin.')})}
   else if(act==='pwLater'){S.ilk=false;render()}
   else if(act==='migY')migrate(true);
@@ -1639,6 +1644,29 @@ const WORDS='beton kalip demir tugla siva cati kolon kiris temel perde doseme se
 function genPw(){const r=crypto.getRandomValues(new Uint32Array(4));return [0,1,2].map(i=>WORDS[r[i]%WORDS.length]).join('-')+'-'+(100000+r[3]%900000)}
 const appUrl=()=>location.origin+location.pathname;
 const inviteText=(ad,pw)=>'Elden defter girişin'+(ad?' ('+ad+')':'')+':\n'+appUrl()+'#gir='+pw+'\n\nŞifre: '+pw+'\nBu şifre en fazla 3 cihazında çalışır. Kimseyle paylaşma.';
+function mailDone(){return !!(S&&S.pw&&lsGet('pwMail')===S.aid)}
+function mailBoxH(inline){
+  if(!S||!S.pw)return '';
+  const em=lsGet('mail')||'';
+  if(mailAsk)return '<div class="mig mailb"><span><b>Mail gitti mi?</b> Mail uygulamanızda Gönder’e bastıysanız “Gitti” deyin.</span><div class="two"><button data-a="mailOk">Gitti</button><button data-a="mailRe">Tekrar dene</button></div></div>';
+  return '<div class="mig mailb"><span><b>Şifreniz kaybolmasın.</b> Kendinize bir mail atın. Unutursanız mailinizde <b>Elden defter</b> diye aratıp bulursunuz.</span>'
+   +'<input id="mailIn" type="email" inputmode="email" autocomplete="email" placeholder="ornek@gmail.com" value="'+esc(em)+'" style="font-size:18px;min-height:54px;border-radius:12px;border:1.5px solid var(--line);padding:0 14px;background:var(--bg);color:var(--ink)">'
+   +'<button class="btn main" data-a="mailGo" style="width:100%">Kendime mail at</button></div>';
+}
+function mailGo(){
+  const inp=$('mailIn');const em=((inp&&inp.value)||'').trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){toast('Mail adresinizi yazın');if(inp)inp.focus();return}
+  lsSet('mail',em);
+  const su='Elden defter şifrem';
+  const body='Elden defter şifreniz:\n\n'+S.pw+'\n\nUygulama: '+appUrl()+'\n\nBu maili silmeyin. Şifreyi unutursanız mailinizde "Elden defter" diye aratın, buradan bulursunuz. Şifreyi kimseyle paylaşmayın.';
+  const mob=/android|iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(!mob&&/@(gmail|googlemail)\.com$/i.test(em)){
+    window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(em)+'&su='+encodeURIComponent(su)+'&body='+encodeURIComponent(body),'_blank');
+  }else{
+    location.href='mailto:'+em+'?subject='+encodeURIComponent(su)+'&body='+encodeURIComponent(body);
+  }
+  mailAsk=true;setTimeout(render,400);
+}
 function pwCard(ad,pw,one){
   const t=inviteText(ad,pw);
   return '<div class="pwc"><b>'+esc(ad)+'</b><code>'+esc(pw)+'</code><div class="lk2">'+esc(appUrl()+'#gir='+pw)+'</div><div class="row2"><button class="btn" data-share="'+esc(t)+'">WhatsApp’tan gönder</button><button class="btn ghost" data-copy="'+esc(t)+'">Kopyala</button></div></div>'
@@ -1765,7 +1793,7 @@ async function changePw(){
   await api(aurl(n.aid,'s1'),'PUT',devId);
   const old=S.aid;
   await api(aurl(old,'x'),'PUT',true);
-  S.aid=n.aid;S.ilk=false;S.pw=n.pw;
+  S.aid=n.aid;S.ilk=false;S.pw=n.pw;mailAsk=false;
   try{localStorage.setItem(LKEY+'.oturum',JSON.stringify({v:2,aid:S.aid,lid:S.lid,raw:S.raw,ilk:false,pw:n.pw}))}catch(e){}
   devStat={};loadDevStat();
   return n.pw;
