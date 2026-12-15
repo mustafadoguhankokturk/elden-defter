@@ -44,9 +44,37 @@ header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
 .kp span{font-size:14px}
 .kp b{display:block;font-size:26px;line-height:1.15;overflow-wrap:anywhere}
 </style>
+<style>
+#gate{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto}
+#gate .top{background:var(--band);padding:48px 0 28px}
+#gate h1{font-size:36px;line-height:1.05;margin:0 0 6px}
+#gate .top p{margin:0;font-size:17px}
+#gate form{padding-top:24px;display:grid;gap:12px}
+#gate label{font-weight:600}
+#gPw{width:100%;min-height:56px;border:2px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--card);font-size:19px}
+#gPw:focus{outline:none;border-color:var(--sky)}
+#gGo{font-size:19px;min-height:56px}
+#gMsg{min-height:24px;margin:0;font-size:16px}
+#gMsg.err{color:var(--red);font-weight:600}
+#gate .small{color:var(--mut);font-size:14px;margin:8px 0 0}
+#sync{font-weight:500}
+#sync.off{color:light-dark(#8a2b00,#ffb37a);font-weight:600}
+.mig{display:grid;gap:10px;background:var(--card);border-radius:14px;padding:14px;margin-top:14px;font-size:15px}
+.mig .two button{font-size:16px;min-height:48px}
+</style>
+<div id="gate" hidden>
+  <div class="top"><div class="w"><h1>Elden defter</h1><p>Verdiğiniz ve aldığınız paranın defteri</p></div></div>
+  <form class="w" id="gForm" autocomplete="off">
+    <label for="gPw">Defter şifresi</label>
+    <input id="gPw" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Size verilen şifreyi yazın">
+    <button class="btn main" id="gGo" type="submit">Defteri aç</button>
+    <p id="gMsg" role="status"></p>
+    <p class="small">Şifreyi bilen her cihaz aynı defteri görür. Şifreniz yoksa defteri size veren kişiye sorun.</p>
+  </form>
+</div>
 <div id="inst" hidden><div class="w"><span id="instMsg"></span><button id="instBtn" hidden>Ekle</button><button class="x" id="instX" aria-label="Kapat">×</button></div></div>
 <header><div class="w">
-  <h1>Elden defter · <span id="today"></span></h1>
+  <h1>Elden defter · <span id="today"></span> · <span id="sync"></span></h1>
   <div class="kp">
     <div><span>Bugün verilen</span><b id="kOut">0 ₺</b></div>
     <div><span>Bugün alınan</span><b id="kIn">0 ₺</b></div>
@@ -391,6 +419,7 @@ const dShort=s=>{const [y,m,d]=s.split('-');return d+'.'+m+'.'+y};
 const dLong=s=>{if(s===today())return 'Bugün';if(s===shift(-1))return 'Dün';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long',year:y===new Date().getFullYear()?undefined:'numeric'})};
 const monthName=s=>{const [y,m]=s.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('tr-TR',{month:'long',year:'numeric'})};
 const LKEY='eldenDefter.v1';
+let S=null;
 
 const recs=new Map();
 const isler=new Map();
@@ -406,8 +435,9 @@ function sums(list){const s={};for(const r of list){const p=r.para||'TL';s[p]=s[
 function fmtSide(s,k){const parts=Object.keys(s).filter(p=>s[p][k]).map(p=>money(s[p][k],p));return parts.length?parts.join(' + '):'0 ₺'}
 
 /* storage */
-function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify([...recs.values()]));return true}catch(e){return false}}
-function loadLocal(){try{JSON.parse(localStorage.getItem(LKEY)||'[]').forEach(r=>r&&r.id&&recs.set(r.id,r))}catch(e){}}
+const ck=k=>S?LKEY+'.'+k+'.'+S.lid:(k==='c'?LKEY:LKEY+'.isler');
+function saveLocal(){try{localStorage.setItem(ck('c'),JSON.stringify([...recs.values()]));return true}catch(e){return false}}
+function loadLocal(){try{JSON.parse(localStorage.getItem(ck('c'))||'[]').forEach(r=>r&&r.id&&recs.set(r.id,r))}catch(e){}}
 const lsGet=k=>{try{return localStorage.getItem(LKEY+'.'+k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(LKEY+'.'+k,v)}catch(e){}};
 
@@ -421,8 +451,8 @@ function amtOf(s){
 }
 function setYon(v){yon=v;$('yOut').setAttribute('aria-pressed',String(v==='o'));$('yIn').setAttribute('aria-pressed',String(v==='i'))}
 const IKEY=LKEY+'.isler';
-function saveIs(){try{localStorage.setItem(IKEY,JSON.stringify([...isler.values()]));return true}catch(e){return false}}
-function loadIs(){try{JSON.parse(localStorage.getItem(IKEY)||'[]').forEach(j=>j&&j.id&&isler.set(j.id,j))}catch(e){}}
+function saveIs(){try{localStorage.setItem(ck('ci'),JSON.stringify([...isler.values()]));return true}catch(e){return false}}
+function loadIs(){try{JSON.parse(localStorage.getItem(ck('ci'))||'[]').forEach(j=>j&&j.id&&isler.set(j.id,j))}catch(e){}}
 const paid=(j,except)=>[...recs.values()].filter(r=>r.isId===j.id&&r.id!==except&&(r.para||'TL')===(j.para||'TL')).reduce((a,r)=>a+r.tutar,0);
 const kalan=(j,except)=>Math.round((j.toplam-paid(j,except))*100)/100;
 const isDone=j=>!!j.kapali||kalan(j)<=0;
@@ -522,7 +552,7 @@ function save(){
     const old=editIsId?isler.get(editIsId):null;
     const id=editIsId||('j'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
     const j={...(old||{}),id,ad:F.ad.value.trim()||[F.santiye.value.trim(),F.not.value.trim()].filter(Boolean).join(' ')||'İş',kisi:cap(F.kisi.value.trim()),yon,toplam:t,para:F.para.value,santiye:F.santiye.value.trim(),tarih:F.tarih.value||today(),ham:old?old.ham||'':$('q').value.trim(),ts:old?old.ts:Date.now(),kapali:old?!!old.kapali:false};
-    isler.set(id,j);const ok=saveIs();
+    isler.set(id,j);const ok=saveIs();push('j',id);
     const wasEdit=!!editIsId;resetForm();$('q').blur();
     if(wasEdit&&jobDet===id){render()}else{goTab('isler');render()}
     toast(ok?'İş kaydedildi ✓':'Kaydedilemedi! Telefonun hafızası dolu olabilir.');return;
@@ -532,8 +562,9 @@ function save(){
   const id=editId||(Date.now().toString(36)+Math.random().toString(36).slice(2,7));
   const r={id,tarih:F.tarih.value||today(),kisi:cap(F.kisi.value.trim()||(lj?lj.kisi||'':'')),tutar:t,para:F.para.value,yon,odeme:F.odeme.value,santiye:F.santiye.value.trim()||(lj?lj.santiye||'':''),not:F.not.value.trim(),ham:old?old.ham||'':$('q').value.trim(),ts:old?old.ts:Date.now(),guncel:Date.now(),isId:lj?lj.id:''};
   const ks=known().santiye.find(v=>lo(v)===lo(r.santiye));if(ks)r.santiye=ks;
+  if(lj&&r.not&&lo(lj.ad||'').includes(lo(r.not).replace(/ için$/,'')))r.not='';
   recs.set(id,r);
-  const ok=saveLocal();
+  const ok=saveLocal();push('r',id);
   resetForm();render();$('q').blur();
   if(!ok){toast('Kaydedilemedi! Telefonun hafızası dolu olabilir.');return}
   if(lj){const k=kalan(lj);toast(k<=0?'Kaydedildi ✓ '+lj.ad+' tamamlandı':'Kaydedildi ✓ '+lj.ad+': kalan '+money(k,lj.para))}
@@ -541,13 +572,13 @@ function save(){
 }
 function remove(id){
   const r=recs.get(id);if(!r)return;
-  recs.delete(id);saveLocal();resetForm();render();
-  toast('Silindi',()=>{recs.set(r.id,r);saveLocal();render()});
+  recs.delete(id);saveLocal();push('r',id);resetForm();render();
+  toast('Silindi',()=>{recs.set(r.id,r);saveLocal();push('r',r.id);render()});
 }
 function removeIs(id){
   const j=isler.get(id);if(!j)return;
-  isler.delete(id);saveIs();resetForm();jobDet=null;render();
-  toast('İş silindi',()=>{isler.set(j.id,j);saveIs();render()});
+  isler.delete(id);saveIs();push('j',id);resetForm();jobDet=null;render();
+  toast('İş silindi',()=>{isler.set(j.id,j);saveIs();push('j',j.id);render()});
 }
 function jobCard(j){
   const pd=paid(j),k=kalan(j),pc=Math.max(0,Math.min(100,j.toplam?pd/j.toplam*100:0)),done=isDone(j);
@@ -587,23 +618,26 @@ function personRows(list,key){
     return '<button class="pr" data-p="'+key+'" data-v="'+esc(x.name)+'"><span><span class="t">'+esc(x.name)+'</span><br><span class="m">'+esc(parts.join(' · '))+'</span></span><span class="go" aria-hidden="true">›</span></button>';
   }).join('');
 }
-function backupNeeded(){const t=+(lsGet('bak')||0);return recs.size>=10&&(!t||Date.now()-t>14*864e5)}
+function backupNeeded(){if(S)return false;const t=+(lsGet('bak')||0);return recs.size>=10&&(!t||Date.now()-t>14*864e5)}
 
-const PER=[['bugun','Bugün'],['hafta','Bu hafta'],['ay','Bu ay'],['gecen','Geçen ay'],['tum','Hepsi'],['ozel','Tarih seç']];
+const PER=[['bugun','Bugün'],['hafta','Bu hafta'],['ay','Bu ay'],['gecen','Geçen ay'],['yil','Bu yıl'],['tum','Tüm zamanlar'],['ozel','Tarih seç']];
 function range(){
   const d=new Date(),y=d.getFullYear(),m=d.getMonth();
   if(per.k==='bugun')return [today(),today()];
   if(per.k==='hafta'){const wd=(d.getDay()+6)%7;return [ymd(new Date(y,m,d.getDate()-wd)),ymd(new Date(y,m,d.getDate()-wd+6))]}
   if(per.k==='ay')return [ymd(new Date(y,m,1)),ymd(new Date(y,m+1,0))];
   if(per.k==='gecen')return [ymd(new Date(y,m-1,1)),ymd(new Date(y,m,0))];
+  if(per.k==='yil')return [y+'-01-01',y+'-12-31'];
   if(per.k==='ozel'){let a=per.from||today(),b=per.to||today();if(a>b)[a,b]=[b,a];return [a,b]}
   return ['0000-01-01','9999-12-31'];
 }
 function perLabel(){
   const [a,b]=range();
   if(per.k==='bugun')return 'Bugün ('+dShort(a)+')';
+  if(per.k==='tum')return 'Tüm zamanlar';
   if(per.k==='hafta')return 'Bu hafta ('+dShort(a).slice(0,5)+' – '+dShort(b).slice(0,5)+')';
   if(per.k==='ay'||per.k==='gecen')return monthName(a.slice(0,7));
+  if(per.k==='yil')return a.slice(0,4)+' yılı';
   if(per.k==='ozel')return a===b?dShort(a):dShort(a)+' – '+dShort(b);
   return 'Tüm kayıtlar';
 }
@@ -650,7 +684,8 @@ function render(){
      +(pj.length?'<h3>İşler</h3>'+pj.map(jobCard).join('')+'<h3>Ödemeler</h3>':'')
      +'<p class="note">'+list.length+' kayıt. Düzeltmek için kayda dokunun.</p>'+byDay(list);
   }else if(tab==='bugun'){
-    h=td.length?td.map(rowH).join(''):'<p class="empty">Bugün henüz kayıt yok.</p>';
+    h=(migN()?'<div class="mig"><span>Bu cihazda şifreden önce girilmiş <b>'+migN()+' kayıt</b> var. Ortak deftere eklensin mi?</span><div class="two"><button data-a="migY">Evet, ekle</button><button data-a="migN">Hayır</button></div></div>':'')
+     +(td.length?td.map(rowH).join(''):'<p class="empty">Bugün henüz kayıt yok.</p>');
     if(backupNeeded())h+='<div class="rem"><span>Kayıtlarınızı kaybetmemek için yedek alın.</span><button class="btn" data-a="bak">Yedek al</button></div>';
   }else if(tab==='isler'){
     const js=[...isler.values()].sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -683,7 +718,7 @@ function render(){
         h+='<h3>Aylara göre</h3><div class="bars">'+ms.map(x=>'<div class="br"><span class="l">'+esc(monthName(x.name))+'</span><i class="o" style="width:'+(tlOut(x)/mx*100)+'%"></i><i class="i" style="width:'+(tlIn(x)/mx*100)+'%"></i><span class="v">Verilen '+esc(fmtSide(x.s,'o'))+' · Alınan '+esc(fmtSide(x.s,'i'))+'</span></div>').join('')+'</div>'}
     }else h+='<p class="empty">Bu dönemde kayıt yok.</p>';
     const bt=+(lsGet('bak')||0);
-    h+='<div class="bk"><h3>Yedek</h3><p>Kayıtlar sadece bu telefonda durur, kimse göremez. Telefon değişirse diye ara ara yedek alıp kendinize WhatsApp’tan gönderin.'+(bt?' Son yedek: '+esc(new Date(bt).toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))+'.':'')+'</p><div class="two"><button data-a="bak">Yedek al</button><button data-a="imp">Yedeği geri yükle</button></div></div>';
+    h+='<div class="bk"><h3>Defteriniz</h3><p>'+(S?'Kayıtlar şifreyle kilitlenip internette saklanır, şifreyi bilen cihazlarınızda kendiliğinden eşitlenir. Şifreyi bilmeyen kimse göremez.':'Kayıtlar sadece bu telefonda durur.')+' İsterseniz ayrıca yedek dosyası alabilirsiniz.'+(bt?' Son yedek: '+esc(new Date(bt).toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))+'.':'')+'</p><div class="two"><button data-a="bak">Yedek al</button><button data-a="imp">Yedeği geri yükle</button></div>'+(S?'<button class="lnk" data-a="out" style="margin-top:10px;border:0;background:none;color:var(--red);min-height:44px;padding:0">'+(outArm?'Çıkmak için tekrar dokunun':'Bu cihazda defterden çık')+'</button>':'')+'</div>';
   }
   $('view').innerHTML=h;
 }
@@ -729,8 +764,9 @@ async function sendExcel(){
       if(navigator.canShare({files:[fc]})){await navigator.share({files:[fc],title});return}
     }catch(e){if(e&&e.name==='AbortError')return}
   }
+  if(mobile&&navigator.share){toast('Bu telefon dosya göndermeye izin vermiyor, yazılı özet gönderiliyor');await shareText(reportText());return}
   const u=URL.createObjectURL(x);const a=document.createElement('a');a.href=u;a.download=name+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
-  if(mobile)toast('Dosya telefona indirildi. WhatsApp’ta ataç → Belge ile gönderebilirsiniz.');
+  toast('Excel dosyası indirildi (İndirilenler klasörü)');
 }
 async function shareFile(blob,name,title){
   const file=new File([blob],name,{type:blob.type});
@@ -839,8 +875,11 @@ $('view').addEventListener('click',e=>{
   if(act==='xlsx')sendExcel();
   else if(act==='wa')shareText(reportText());
   else if(act==='bak')backup();
+  else if(act==='out'){if(!outArm){outArm=true;render();setTimeout(()=>{outArm=false;render()},4000)}else logout()}
+  else if(act==='migY')migrate(true);
+  else if(act==='migN')migrate(false);
   else if(act==='jedit')startEditIs(jobDet);
-  else if(act==='jclose'){const j=isler.get(jobDet);if(j){j.kapali=!j.kapali;saveIs();render();toast(j.kapali?'İş kapatıldı':'İş yeniden açıldı')}}
+  else if(act==='jclose'){const j=isler.get(jobDet);if(j){j.kapali=!j.kapali;saveIs();push('j',j.id);render();toast(j.kapali?'İş kapatıldı':'İş yeniden açıldı')}}
   else if(act==='jdel')removeIs(jobDet);
   else if(act==='imp')$('imp').click();
 });
@@ -850,16 +889,138 @@ $('imp').onchange=async e=>{
   try{
     const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:j.kayitlar;
     if(!Array.isArray(arr))throw 0;
-    let n=0;for(const r of arr){if(r&&r.id&&r.tutar>0&&!recs.has(r.id)){recs.set(r.id,r);n++}}
-    if(Array.isArray(j.isler))for(const x of j.isler){if(x&&x.id&&!isler.has(x.id)){isler.set(x.id,x);n++}}
+    let n=0;for(const r of arr){if(r&&r.id&&r.tutar>0&&!recs.has(r.id)){recs.set(r.id,r);push('r',r.id);n++}}
+    if(Array.isArray(j.isler))for(const x of j.isler){if(x&&x.id&&!isler.has(x.id)){isler.set(x.id,x);push('j',x.id);n++}}
     saveLocal();saveIs();render();toast(n?n+' kayıt geri yüklendi':'Yeni kayıt yok, hepsi zaten var');
   }catch(err){toast('Bu dosya bir yedek değil')}
   e.target.value='';
 };
 
 $('today').textContent=new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
-loadLocal();loadIs();resetForm();render();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+/* sync */
+const DB=(()=>{try{return localStorage.getItem('eldenDefter.db')}catch(e){return null}})()||'%%DB_URL%%';
+let es=null,outArm=false,online=navigator.onLine,Q={r:{},j:{}},qSeq=0,flushing=false,rTimer=0;
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hex=u=>[...new Uint8Array(u)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const normPw=pw=>pw.normalize('NFC').trim().toLocaleLowerCase('tr').replace(/\s+/g,' ');
+async function derive(pw){
+  const base=await crypto.subtle.importKey('raw',te.encode(normPw(pw)),'PBKDF2',false,['deriveBits']);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode('elden-defter/v1'),iterations:200000,hash:'SHA-256'},base,512));
+  return {lid:hex(await crypto.subtle.digest('SHA-256',bits.slice(32))),raw:b64(bits.slice(0,32))};
+}
+const keyOf=raw=>crypto.subtle.importKey('raw',ub64(raw),'AES-GCM',false,['encrypt','decrypt']);
+async function enc(o){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},S.key,te.encode(JSON.stringify(o)));return {c:b64(c),v:b64(iv)}}
+async function dec(x){return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(x.v)},S.key,ub64(x.c))))}
+const url=p=>DB.replace(/\/$/,'')+'/d/'+S.lid+(p?'/'+p:'')+'.json';
+const pendingN=()=>Object.keys(Q.r).length+Object.keys(Q.j).length;
+function saveQ(){try{localStorage.setItem(ck('q'),JSON.stringify(Q))}catch(e){}}
+function loadQ(){try{Q=JSON.parse(localStorage.getItem(ck('q'))||'null')||{r:{},j:{}}}catch(e){Q={r:{},j:{}}}}
+function setSync(){
+  const el=$('sync');if(!S){el.textContent='';return}
+  const n=pendingN(),live=es&&es.readyState===1;
+  el.className=(!online||(!live&&n))?'off':'';
+  el.textContent=!online?(n?'İnternet yok · '+n+' kayıt gönderilmeyi bekliyor':'İnternet yok'):n?'Gönderiliyor…':live?'Eşitlendi ✓':'Bağlanıyor…';
+}
+function push(kind,id){if(!S)return;Q[kind][id]=++qSeq+'.'+Date.now();saveQ();setSync();flush()}
+async function flush(){
+  if(!S||flushing||!pendingN())return;
+  flushing=true;
+  try{
+    for(const kind of ['r','j'])for(const id of Object.keys(Q[kind])){
+      const tag=Q[kind][id],m=kind==='r'?recs:isler,val=m.get(id);
+      const body=val?{...(await enc(val)),t:{'.sv':'timestamp'}}:{del:true,t:{'.sv':'timestamp'}};
+      const res=await fetch(url(kind+'/'+id),{method:'PUT',body:JSON.stringify(body)});
+      if(!res.ok)throw new Error('http '+res.status);
+      if(Q[kind][id]===tag){delete Q[kind][id];saveQ()}
+    }
+  }catch(e){}
+  flushing=false;setSync();
+  if(pendingN()){clearTimeout(rTimer);rTimer=setTimeout(flush,15000)}
+}
+let rendT=0;const later=()=>{clearTimeout(rendT);rendT=setTimeout(()=>{saveLocal();saveIs();render();card()},60)};
+async function applyItem(kind,id,val){
+  if(!(kind==='r'||kind==='j')||Q[kind][id])return;
+  const m=kind==='r'?recs:isler;
+  if(!val)return;
+  if(val.del){m.delete(id);return}
+  if(!val.c)return;
+  try{const o=await dec(val);if(o&&o.id===id)m.set(id,o)}catch(e){}
+}
+async function onEv(ev){
+  const parts=(ev.path||'/').split('/').filter(Boolean),data=ev.data,jobs=[];
+  if(!parts.length){if(data&&typeof data==='object')for(const kind in data)if(data[kind]&&typeof data[kind]==='object'&&kind!=='m')for(const id in data[kind])jobs.push([kind,id,data[kind][id]])}
+  else if(parts.length===1){if(data&&typeof data==='object')for(const id in data)jobs.push([parts[0],id,data[id]])}
+  else if(parts.length===2)jobs.push([parts[0],parts[1],data]);
+  else return;
+  for(const [k,id,v] of jobs)await applyItem(k,id,v);
+  if(jobs.length)later();
+}
+function connect(){
+  if(es)es.close();
+  try{es=new EventSource(url(''))}catch(e){es=null;setSync();return}
+  es.addEventListener('put',e=>{try{onEv(JSON.parse(e.data))}catch(x){}});
+  es.addEventListener('patch',e=>{try{const d=JSON.parse(e.data);const base=d.path==='/'?'':d.path;for(const k in d.data)onEv({path:base+'/'+k,data:d.data[k]})}catch(x){}});
+  es.onopen=()=>{setSync();flush()};
+  es.onerror=()=>setSync();
+  setSync();
+}
+addEventListener('online',()=>{online=true;setSync();if(!es||es.readyState===2)connect();flush()});
+addEventListener('offline',()=>{online=false;setSync()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S){if(!es||es.readyState===2)connect();flush()}});
+function oldData(){try{return {r:JSON.parse(localStorage.getItem(LKEY)||'[]'),j:JSON.parse(localStorage.getItem(LKEY+'.isler')||'[]')}}catch(e){return {r:[],j:[]}}}
+function migN(){if(!S||lsGet('tasindi.'+S.lid))return 0;const o=oldData();return o.r.filter(r=>r&&r.id&&!recs.has(r.id)).length+o.j.filter(j=>j&&j.id&&!isler.has(j.id)).length}
+function migrate(yes){
+  if(yes){const o=oldData();
+    o.r.forEach(r=>{if(r&&r.id&&!recs.has(r.id)){recs.set(r.id,r);push('r',r.id)}});
+    o.j.forEach(j=>{if(j&&j.id&&!isler.has(j.id)){isler.set(j.id,j);push('j',j.id)}});
+    saveLocal();saveIs();toast('Kayıtlar deftere eklendi ✓')}
+  lsSet('tasindi.'+S.lid,'1');render();
+}
+async function start(sess){
+  S={lid:sess.lid,key:await keyOf(sess.raw)};
+  recs.clear();isler.clear();loadLocal();loadIs();loadQ();
+  $('gate').hidden=true;resetForm();render();connect();flush();
+}
+function showGate(msg,err){
+  $('gate').hidden=false;$('gMsg').textContent=msg||'';$('gMsg').className=err?'err':'';
+}
+async function login(pw,create){
+  if(!pw.trim()){showGate('Şifreyi yazın.',true);return}
+  if(!DB||DB.includes('%%')){showGate('Kurulum henüz tamamlanmadı.',true);return}
+  showGate('Defter açılıyor…');$('gGo').disabled=true;
+  try{
+    const sess=await derive(pw);S={lid:sess.lid,key:await keyOf(sess.raw)};
+    const res=await fetch(url('m'));if(!res.ok)throw new Error('net');
+    let meta=await res.json();
+    if(!meta&&create){const r2=await fetch(url('m'),{method:'PUT',body:JSON.stringify({...(await enc({uygulama:'elden-defter'})),t:{'.sv':'timestamp'}})});if(!r2.ok)throw new Error('net');meta=true}
+    if(!meta){S=null;showGate('Bu şifreyle bir defter bulunamadı. Harfleri kontrol edin.',true);return}
+    try{localStorage.setItem(LKEY+'.oturum',JSON.stringify(sess))}catch(e){}
+    await start(sess);toast('Defter açıldı ✓');
+  }catch(e){S=null;showGate('İnternete bağlanılamadı. İlk giriş için internet gerekli.',true)}
+  finally{$('gGo').disabled=false}
+}
+function logout(){
+  if(pendingN()){toast('Gönderilmeyi bekleyen kayıtlar var. İnternet gelince tekrar deneyin.');outArm=false;render();return}
+  if(es)es.close();es=null;
+  try{['c','ci','q'].forEach(k=>localStorage.removeItem(ck(k)));localStorage.removeItem(LKEY+'.oturum')}catch(e){}
+  S=null;outArm=false;recs.clear();isler.clear();resetForm();render();setSync();$('gPw').value='';showGate('');
+}
+$('gForm').addEventListener('submit',e=>{e.preventDefault();login($('gPw').value,false)});
+async function boot(){
+  const m=location.hash.match(/^#gir=(.+)$/);
+  if(m){const pw=decodeURIComponent(m[1]);history.replaceState(null,'',location.pathname+location.search);
+    let cur=null;try{cur=JSON.parse(localStorage.getItem(LKEY+'.oturum')||'null')}catch(e){}
+    if(cur){try{const d=await derive(pw);if(d.lid===cur.lid){await start(cur);return}}catch(e){}}
+    $('gPw').value=pw;return login(pw,true)}
+  if(!DB||DB.includes('%%')){loadLocal();loadIs();resetForm();render();return}
+  let sess=null;try{sess=JSON.parse(localStorage.getItem(LKEY+'.oturum')||'null')}catch(e){}
+  if(sess&&sess.lid&&sess.raw)return start(sess);
+  showGate('');
+}
 
 /* install */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -876,6 +1037,8 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl&&!reloaded&&!$('q').value.trim()&&!editId){reloaded=true;location.reload()}});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{});
 }
+addEventListener('hashchange',()=>{if(/^#gir=/.test(location.hash))boot()});
+boot();
 }
 </script>
 </body>
