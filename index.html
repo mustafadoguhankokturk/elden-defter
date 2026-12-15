@@ -79,18 +79,30 @@ header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
     <input id="gPw" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Size verilen şifreyi yazın">
     <button class="btn main" id="gGo" type="submit">Defteri aç</button>
     <p id="gMsg" role="status"></p>
-    <p class="small">Her cihazın kendi şifresi vardır ve şifre yalnızca ilk girildiği cihazda çalışır. Şifreniz yoksa defteri size veren kişiye sorun.</p>
+    <p class="small">Şifreniz en fazla 3 cihazınızda (örneğin bilgisayar ve iki telefon) çalışır; hepsinde aynı defteri görürsünüz. Şifreniz yoksa defteri size veren kişiye sorun.</p>
   </form>
+  <div class="w" id="ios" hidden>
+    <h2 style="font-size:24px;margin:24px 0 6px">Önce telefona ekleyin</h2>
+    <ol style="font-size:17px;padding-left:22px;line-height:1.6">
+      <li>Alttaki <b>Paylaş</b> düğmesine dokunun (kare ve yukarı ok).</li>
+      <li><b>Ana Ekrana Ekle</b>'yi seçin.</li>
+      <li>Ana ekranda çıkan <b>Elden defter</b>'i açın ve şifrenizi yapıştırın.</li>
+    </ol>
+    <p class="small">Şifreniz (kopyalandı):</p>
+    <code id="iosPw" style="display:block;font-size:22px;font-weight:700;color:var(--blue);margin:4px 0 12px;overflow-wrap:anywhere"></code>
+    <button class="btn ghost" id="iosCopy" style="width:100%">Şifreyi kopyala</button>
+    <button class="btn" id="iosGo" style="width:100%;margin-top:10px;background:transparent;color:var(--blue);min-height:44px">Eklemeden burada devam et</button>
+  </div>
   <div class="w" id="kur" hidden>
-    <h2 style="font-size:24px;margin:24px 0 6px">Yeni defter kur</h2>
-    <p class="small" style="margin-bottom:12px">Her cihaz için ayrı bir şifre oluşturulur. Şifre ilk girildiği cihaza kilitlenir; başkasına iletilse bile çalışmaz.</p>
-    <label for="kDev" style="font-weight:600">Cihazlar (her satıra bir tane)</label>
-    <textarea id="kDev" rows="4" style="width:100%;border:2px solid var(--line);border-radius:14px;padding:12px;background:var(--card);font-size:17px;margin:6px 0 12px">Bilgisayar
-Telefon 1
-Telefon 2
-Yedek (kaybolursa diye saklayın)</textarea>
-    <button class="btn main" id="kGo" style="width:100%">Defteri oluştur</button>
-    <div id="kOut"></div>
+    <h2 style="font-size:24px;margin:24px 0 6px">Defterleri kur</h2>
+    <p class="small" style="margin-bottom:12px">Her kişiye ayrı bir defter ve kendi şifresi oluşturulur. Kimse diğerinin defterini göremez. Her şifre o kişinin en fazla 3 cihazında çalışır.</p>
+    <label for="kDev" style="font-weight:600">Kişiler (her satıra bir kişi)</label>
+    <textarea id="kDev" rows="4" style="width:100%;border:2px solid var(--line);border-radius:14px;padding:12px;background:var(--card);font-size:17px;margin:6px 0 12px">Ben
+1. arkadaş
+2. arkadaş
+3. arkadaş</textarea>
+    <button class="btn main" id="kGo" style="width:100%">Defterleri oluştur</button>
+    <div id="kRes"></div>
   </div>
 </div>
 <div id="inst" hidden><div class="w"><span id="instMsg"></span><button id="instBtn" hidden>Ekle</button><button class="x" id="instX" aria-label="Kapat">×</button></div></div>
@@ -679,12 +691,11 @@ function render(){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
   let h='';
   if(cihazlar){
-    const us=[...uyeler.entries()].sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
-    h='<button class="back" id="back">‹ Geri</button><h2 class="ph">Cihazlar</h2><p class="note">Her cihazın kendi şifresi vardır; şifre yalnızca ilk girildiği cihazda çalışır. Kaybolan ya da değişen cihazı buradan çıkarın, yeni cihaz için yeni şifre oluşturun.</p>'
-     +us.map(([aid,u])=>{const st=devStat[aid];const me=aid===S.aid;const txt=me?'Bu cihaz':!st?'…':(st.s1||st.s2)?'Kullanılıyor':'Henüz girilmedi';
-       return '<div class="dv"><span><b>'+esc(u.ad||'Cihaz')+'</b><small>'+txt+'</small></span>'+(me?'':'<button data-rm="'+esc(aid)+'">'+(rmArm===aid?'Emin misiniz?':'Çıkar')+'</button>')+'</div>'}).join('')
-     +'<h3>Yeni cihaz ekle</h3>'
-     +(newDev?pwCard(newDev.ad,newDev.pw,true):'<div class="nd"><input id="ndName" placeholder="Örn: Ahmet’in yeni telefonu" autocomplete="off"><button class="btn main" data-a="ndAdd">Şifre oluştur</button></div>');
+    const st=devStat[S.aid]||{};const used=['s1','s2','s3'].filter(k=>st[k]).length;
+    h='<button class="back" id="back">‹ Geri</button><h2 class="ph">Şifre ve cihazlar</h2>'
+     +'<p class="note">Bu defterin şifresi en fazla 3 cihazınızda çalışır. '+(st.w?'Şu an <b>'+used+' / 3</b> cihazda kullanılıyor.':'')+'</p>'
+     +'<p class="note">Telefonunuz kaybolduysa ya da şifreyi başkası öğrendiyse şifreyi değiştirin. Eski şifre her yerde geçersiz olur; diğer cihazlarınızda yeni şifreyi girmeniz gerekir. Kayıtlarınız kaybolmaz.</p>'
+     +(newDev?pwCard('Yeni şifreniz',newDev.pw,true):'<div class="btns"><button class="btn main" data-a="pwChange">'+(rmArm==='pw'?'Emin misiniz? Tekrar dokunun':'Şifreyi değiştir')+'</button></div>');
   }else if(tablo){
     const list=inRange().slice().reverse(),ts=sums(list);
     if(!list.length){h='<button class="back" id="back">‹ Geri</button><h2 class="ph">Tablo</h2>'+chipsH()+'<p class="empty">'+esc(perLabel())+' için kayıt yok.</p>';$('view').innerHTML=h;return}
@@ -713,7 +724,8 @@ function render(){
      +(pj.length?'<h3>İşler</h3>'+pj.map(jobCard).join('')+'<h3>Ödemeler</h3>':'')
      +'<p class="note">'+list.length+' kayıt. Düzeltmek için kayda dokunun.</p>'+byDay(list);
   }else if(tab==='bugun'){
-    h=(migN()?'<div class="mig"><span>Bu cihazda şifreden önce girilmiş <b>'+migN()+' kayıt</b> var. Ortak deftere eklensin mi?</span><div class="two"><button data-a="migY">Evet, ekle</button><button data-a="migN">Hayır</button></div></div>':'')
+    h=(S&&S.ilk?'<div class="mig"><span><b>Defterinizi size özel yapın.</b> Bu şifreyi defteri kuran kişi de biliyor. Yeni şifre alırsanız sadece siz bilirsiniz.</span><div class="two"><button data-a="pwOwn">Yeni şifre al</button><button data-a="pwLater">Sonra</button></div></div>':'')
+     +(migN()?'<div class="mig"><span>Bu cihazda şifreden önce girilmiş <b>'+migN()+' kayıt</b> var. Ortak deftere eklensin mi?</span><div class="two"><button data-a="migY">Evet, ekle</button><button data-a="migN">Hayır</button></div></div>':'')
      +(td.length?td.map(rowH).join(''):'<p class="empty">Bugün henüz kayıt yok.</p>');
     if(backupNeeded())h+='<div class="rem"><span>Kayıtlarınızı kaybetmemek için yedek alın.</span><button class="btn" data-a="bak">Yedek al</button></div>';
   }else if(tab==='isler'){
@@ -747,7 +759,7 @@ function render(){
         h+='<h3>Aylara göre</h3><div class="bars">'+ms.map(x=>'<div class="br"><span class="l">'+esc(monthName(x.name))+'</span><i class="o" style="width:'+(tlOut(x)/mx*100)+'%"></i><i class="i" style="width:'+(tlIn(x)/mx*100)+'%"></i><span class="v">Verilen '+esc(fmtSide(x.s,'o'))+' · Alınan '+esc(fmtSide(x.s,'i'))+'</span></div>').join('')+'</div>'}
     }else h+='<p class="empty">Bu dönemde kayıt yok.</p>';
     const bt=+(lsGet('bak')||0);
-    if(S)h+='<div class="btns" style="margin-top:30px"><button class="btn ghost" data-a="cihaz">Cihazlar ve şifreler</button></div>';
+    if(S)h+='<div class="btns" style="margin-top:30px"><button class="btn ghost" data-a="cihaz">Şifre ve cihazlar</button></div>';
     h+='<div class="bk"><h3>Defteriniz</h3><p>'+(S?'Kayıtlar şifreyle kilitlenip internette saklanır, şifreyi bilen cihazlarınızda kendiliğinden eşitlenir. Şifreyi bilmeyen kimse göremez.':'Kayıtlar sadece bu telefonda durur.')+' İsterseniz ayrıca yedek dosyası alabilirsiniz.'+(bt?' Son yedek: '+esc(new Date(bt).toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))+'.':'')+'</p><div class="two"><button data-a="bak">Yedek al</button><button data-a="imp">Yedeği geri yükle</button></div>'+(S?'<button class="lnk" data-a="out" style="margin-top:10px;border:0;background:none;color:var(--red);min-height:44px;padding:0">'+(outArm?'Çıkmak için tekrar dokunun':'Bu cihazda defterden çık')+'</button>':'')+'</div>';
   }
   $('view').innerHTML=h;
@@ -910,8 +922,10 @@ $('view').addEventListener('click',e=>{
   else if(act==='wa')shareText(reportText());
   else if(act==='bak')backup();
   else if(act==='cihaz'){cihazlar=true;newDev=null;render();loadDevStat();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})}
-  else if(act==='ndAdd'){const n=($('ndName').value||'').trim()||'Yeni cihaz';a.disabled=true;addDevice(n).then(pw=>{newDev={ad:n,pw};render();loadDevStat()}).catch(()=>{a.disabled=false;toast('Oluşturulamadı. İnternet bağlantısını kontrol edin.')})}
+  else if(act==='pwChange'){if(rmArm!=='pw'){rmArm='pw';render();setTimeout(()=>{if(rmArm==='pw'){rmArm=null;render()}},4000);return}rmArm=null;a.disabled=true;changePw().then(pw=>{newDev={pw};render()}).catch(()=>{a.disabled=false;toast('Değiştirilemedi. İnternet bağlantısını kontrol edin.')})}
   else if(act==='out'){if(!outArm){outArm=true;render();setTimeout(()=>{outArm=false;render()},4000)}else logout()}
+  else if(act==='pwOwn'){cihazlar=true;newDev=null;a.disabled=true;changePw().then(pw=>{newDev={pw};render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})}).catch(()=>{a.disabled=false;toast('Değiştirilemedi. İnternet bağlantısını kontrol edin.')})}
+  else if(act==='pwLater'){S.ilk=false;render()}
   else if(act==='migY')migrate(true);
   else if(act==='migN')migrate(false);
   else if(act==='jedit')startEditIs(jobDet);
@@ -953,11 +967,11 @@ async function deriveAcc(pw){
 const WORDS='beton kalip demir tugla siva cati kolon kiris temel perde doseme seramik boya iskele vinc mikser cimento kum cakil hafriyat parke cephe merdiven balkon asansor yalitim karo mermer pencere kapi baca kalas civi profil'.split(' ');
 function genPw(){const r=crypto.getRandomValues(new Uint32Array(4));return [0,1,2].map(i=>WORDS[r[i]%WORDS.length]).join('-')+'-'+(100000+r[3]%900000)}
 const appUrl=()=>location.origin+location.pathname;
-const inviteText=(ad,pw)=>'Elden defter girişin ('+ad+'):\n'+appUrl()+'#gir='+pw+'\n\nBu link yalnızca ilk açıldığı cihazda çalışır, başkasıyla paylaşma.\nŞifre: '+pw;
+const inviteText=(ad,pw)=>'Elden defter girişin'+(ad?' ('+ad+')':'')+':\n'+appUrl()+'#gir='+pw+'\n\nŞifre: '+pw+'\nBu şifre en fazla 3 cihazında çalışır. Kimseyle paylaşma.';
 function pwCard(ad,pw,one){
   const t=inviteText(ad,pw);
   return '<div class="pwc"><b>'+esc(ad)+'</b><code>'+esc(pw)+'</code><div class="lk2">'+esc(appUrl()+'#gir='+pw)+'</div><div class="row2"><button class="btn" data-share="'+esc(t)+'">WhatsApp’tan gönder</button><button class="btn ghost" data-copy="'+esc(t)+'">Kopyala</button></div></div>'
-    +(one?'<p class="warn">Bu şifreyi sadece şimdi görebilirsiniz. Kime aitse ona gönderin. Linke kendiniz tıklamayın; tıklarsanız şifre sizin cihazınıza kilitlenir.</p>':'');
+    +(one?'<p class="warn">Bu şifreyi sadece şimdi görebilirsiniz. Diğer cihazlarınızda kullanmak için kendinize gönderin ya da bir yere not edin.</p>':'');
 }
 const keyOf=raw=>crypto.subtle.importKey('raw',ub64(raw),'AES-GCM',false,['encrypt','decrypt']);
 async function enc(o,key){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},key||S.key,te.encode(JSON.stringify(o)));return {c:b64(c),v:b64(iv)}}
@@ -1032,7 +1046,7 @@ function migrate(yes){
   lsSet('tasindi.'+S.lid,'1');render();
 }
 async function start(sess){
-  S={lid:sess.lid,raw:sess.raw,aid:sess.aid,key:await keyOf(sess.raw)};
+  S={lid:sess.lid,raw:sess.raw,aid:sess.aid,ilk:!!sess.ilk,key:await keyOf(sess.raw)};
   recs.clear();isler.clear();uyeler.clear();loadLocal();loadIs();loadQ();
   $('gate').hidden=true;resetForm();render();connect();flush();checkAccess();
 }
@@ -1040,12 +1054,13 @@ async function checkAccess(){
   if(!S||!online)return;
   let e;try{e=await api(aurl(S.aid))}catch(x){return}
   if(!S)return;
-  if(!e||e.x||(e.s1!==devId&&e.s2!==devId))forceOut('Bu cihazın deftere erişimi kaldırıldı.');
+  if(!e||e.x||!['s1','s2','s3'].some(k=>e[k]===devId))forceOut(e&&e.x?'Şifre değiştirildi. Yeni şifreyi girin.':'Bu cihazın deftere erişimi kaldırıldı.');
+  else if(!e.ilk&&S.ilk){S.ilk=false;render()}
 }
 function showGate(msg,err){
   $('gate').hidden=false;$('gMsg').textContent=msg||'';$('gMsg').className=err?'err':'';
 }
-const TAKEN='Bu şifre başka bir cihazda kullanılıyor. Her şifre yalnızca tek cihazda çalışır. Yeni cihaz için defteri kullanan birinden yeni şifre isteyin.';
+const FULL='Bu şifre zaten 3 cihazda kullanılıyor. Telefonunuz değiştiyse ya da kaybolduysa, defterinizin açık olduğu bir cihazdan Rapor → Şifre ve cihazlar → Şifreyi değiştir.';
 async function login(pw){
   if(!pw.trim()){showGate('Şifreyi yazın.',true);return}
   showGate('Defter açılıyor…');$('gGo').disabled=true;
@@ -1055,28 +1070,36 @@ async function login(pw){
     if(!e||!e.w){showGate('Bu şifre bulunamadı. Harfleri kontrol edin.',true);return}
     if(e.x){showGate('Bu şifre iptal edilmiş. Defteri kullanan birinden yeni şifre isteyin.',true);return}
     let inner;try{inner=await dec(e.w,a.w)}catch(x){showGate('Bu şifre bulunamadı.',true);return}
-    if(e.s1!==devId&&e.s2!==devId){
-      try{
-        if(!e.s1)await api(aurl(a.aid),'PATCH',{s1:devId,t1:{'.sv':'timestamp'}});
-        else if(!e.s2)await api(aurl(a.aid,'s2'),'PUT',devId);
-        else{showGate(TAKEN,true);return}
-      }catch(err){if(err.perm){showGate(TAKEN,true);return}throw err}
+    const mine=e=>['s1','s2','s3'].some(k=>e[k]===devId);
+    if(!mine(e)){
+      let ok=false;
+      for(const k of ['s1','s2','s3']){if(e[k])continue;try{await api(aurl(a.aid,k),'PUT',devId);ok=true;break}catch(err){if(!err.perm)throw err}}
+      if(!ok){showGate(FULL,true);return}
     }
-    const sess={v:2,aid:a.aid,lid:inner.lid,raw:inner.k};
+    const sess={v:2,aid:a.aid,lid:inner.lid,raw:inner.k,ilk:!!e.ilk};
     try{localStorage.setItem(LKEY+'.oturum',JSON.stringify(sess))}catch(x){}
     await start(sess);toast('Defter açıldı ✓');
   }catch(e){showGate('İnternete bağlanılamadı. İlk giriş için internet gerekli.',true)}
   finally{$('gGo').disabled=false}
 }
-async function addDevice(ad){
+async function makeAccess(lid,raw,ilk){
   const pw=genPw(),a=await deriveAcc(pw);
-  await api(aurl(a.aid,'w'),'PUT',await enc({lid:S.lid,k:S.raw},a.w));
-  await api(url('u/'+a.aid),'PUT',{...(await enc({ad,ts:Date.now()})),t:{'.sv':'timestamp'}});
-  uyeler.set(a.aid,{ad,ts:Date.now()});
-  return pw;
+  await api(aurl(a.aid,'w'),'PUT',await enc({lid,k:raw},a.w));
+  if(ilk)await api(aurl(a.aid,'ilk'),'PUT',true);
+  return {pw,aid:a.aid};
+}
+async function changePw(){
+  const n=await makeAccess(S.lid,S.raw,false);
+  await api(aurl(n.aid,'s1'),'PUT',devId);
+  const old=S.aid;
+  await api(aurl(old,'x'),'PUT',true);
+  S.aid=n.aid;S.ilk=false;
+  try{localStorage.setItem(LKEY+'.oturum',JSON.stringify({v:2,aid:S.aid,lid:S.lid,raw:S.raw,ilk:false}))}catch(e){}
+  devStat={};loadDevStat();
+  return n.pw;
 }
 async function loadDevStat(){
-  const ids=[...uyeler.keys()];
+  const ids=S?[S.aid]:[];
   await Promise.all(ids.map(async aid=>{try{const e=await api(aurl(aid));devStat[aid]=e||{}}catch(x){}}));
   if(cihazlar)render();
 }
@@ -1098,18 +1121,20 @@ $('gForm').addEventListener('submit',e=>{e.preventDefault();login($('gPw').value
 $('kGo').onclick=async()=>{
   const names=$('kDev').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);
   if(!names.length)return;
-  $('kGo').disabled=true;$('kOut').innerHTML='<p class="small">Oluşturuluyor…</p>';
+  $('kGo').disabled=true;$('kRes').innerHTML='<p class="small">Oluşturuluyor…</p>';
   try{
-    const lid=hex(crypto.getRandomValues(new Uint8Array(32))),raw=b64(crypto.getRandomValues(new Uint8Array(32)));
-    S={lid,raw,aid:null,key:await keyOf(raw)};
-    await api(url('m'),'PUT',{...(await enc({uygulama:'elden-defter'})),t:{'.sv':'timestamp'}});
-    const out=[];for(const n of names)out.push([n,await addDevice(n)]);
-    S=null;uyeler.clear();
-    $('kOut').innerHTML='<p class="warn"><b>Defter hazır.</b> Bu şifreleri sadece şimdi görebilirsiniz. Her birini ilgili kişiye gönderin. Linklere kendiniz tıklamayın; tıklarsanız o şifre sizin cihazınıza kilitlenir.</p>'+out.map(([n,pw])=>pwCard(n,pw,false)).join('')+'<div class="row2" style="display:flex;margin-top:12px"><button class="btn ghost" style="flex:1" data-copy="'+esc(out.map(([n,pw])=>inviteText(n,pw)).join('\n\n———\n\n'))+'">Hepsini kopyala</button></div>';
+    const out=[];
+    for(const n of names){
+      const lid=hex(crypto.getRandomValues(new Uint8Array(32))),raw=b64(crypto.getRandomValues(new Uint8Array(32)));
+      S={lid,raw,aid:null,key:await keyOf(raw)};
+      await api(url('m'),'PUT',{...(await enc({uygulama:'elden-defter'})),t:{'.sv':'timestamp'}});
+      const acc=await makeAccess(lid,raw,true);out.push([n,acc.pw]);S=null;
+    }
+    $('kRes').innerHTML='<p class="warn"><b>Defterler hazır.</b> Şifreleri sadece şimdi görebilirsiniz. Her birini sahibine gönderin, başkasınınkine tıklamayın. Kişi ilk girişte “Yeni şifre al” derse sizin bildiğiniz şifre iptal olur ve defter tamamen ona özel olur.</p>'+out.map(([n,pw])=>pwCard(n,pw,false)).join('')+'<div class="row2" style="display:flex;margin-top:12px"><button class="btn ghost" style="flex:1" data-copy="'+esc(out.map(([n,pw])=>n+'\n'+inviteText('',pw)).join('\n\n———\n\n'))+'">Hepsini kopyala</button></div>';
     $('kDev').disabled=true;$('kGo').hidden=true;
-  }catch(e){S=null;$('kGo').disabled=false;$('kOut').innerHTML='<p class="small" style="color:var(--red)">'+(e.perm?'Veritabanı izinleri güncel değil (Firebase → Rules).':'Oluşturulamadı, internet bağlantısını kontrol edin.')+'</p>'}
+  }catch(e){S=null;$('kGo').disabled=false;$('kRes').innerHTML='<p class="small" style="color:var(--red)">'+(e.perm?'Veritabanı izinleri güncel değil (Firebase → Rules).':'Oluşturulamadı, internet bağlantısını kontrol edin.')+'</p>'}
 };
-$('kOut').addEventListener('click',e=>{const cp=e.target.closest('button[data-copy]');if(cp){copy(cp.dataset.copy);return}const sh=e.target.closest('button[data-share]');if(sh)shareText(sh.dataset.share)});
+$('kRes').addEventListener('click',e=>{const cp=e.target.closest('button[data-copy]');if(cp){copy(cp.dataset.copy);return}const sh=e.target.closest('button[data-share]');if(sh)shareText(sh.dataset.share)});
 async function boot(){
   if(location.hash==='#kur'){history.replaceState(null,'',location.pathname+location.search);$('gForm').hidden=true;$('kur').hidden=false;showGate('');return}
   const m=location.hash.match(/^#gir=(.+)$/);
@@ -1117,7 +1142,12 @@ async function boot(){
   if(sess&&sess.v!==2){try{localStorage.removeItem(LKEY+'.oturum')}catch(e){}sess=null}
   if(m){const pw=decodeURIComponent(m[1]);history.replaceState(null,'',location.pathname+location.search);
     if(sess){try{const d=await deriveAcc(pw);if(d.aid===sess.aid)return start(sess)}catch(e){}}
-    $('gPw').value=pw;return login(pw)}
+    $('gPw').value=pw;
+    const iosSafari=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone);
+    if(iosSafari){$('gForm').hidden=true;$('ios').hidden=false;$('iosPw').textContent=pw;showGate('');
+      $('iosCopy').onclick=()=>copy(pw);try{navigator.clipboard.writeText(pw).catch(()=>{})}catch(x){}
+      $('iosGo').onclick=()=>{$('ios').hidden=true;$('gForm').hidden=false;login(pw)};return}
+    return login(pw)}
   if(sess&&sess.aid&&sess.lid&&sess.raw)return start(sess);
   showGate('');
 }
