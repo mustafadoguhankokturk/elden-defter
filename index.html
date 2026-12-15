@@ -900,7 +900,7 @@ $('today').textContent=new Date().toLocaleDateString('tr-TR',{day:'numeric',mont
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 /* sync */
-const DB=(()=>{try{return localStorage.getItem('eldenDefter.db')}catch(e){return null}})()||'%%DB_URL%%';
+const DB=(()=>{try{return localStorage.getItem('eldenDefter.db')}catch(e){return null}})()||'https://elden-defter-default-rtdb.europe-west1.firebasedatabase.app';
 let es=null,outArm=false,online=navigator.onLine,Q={r:{},j:{}},qSeq=0,flushing=false,rTimer=0;
 const te=new TextEncoder(),td=new TextDecoder();
 const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -994,7 +994,7 @@ async function login(pw,create){
   showGate('Defter açılıyor…');$('gGo').disabled=true;
   try{
     const sess=await derive(pw);S={lid:sess.lid,key:await keyOf(sess.raw)};
-    const res=await fetch(url('m'));if(!res.ok)throw new Error('net');
+    const res=await fetch(url('m'));if(res.status===401||res.status===403){S=null;showGate('Veritabanı izinleri açık değil. (Kurulum: Firebase → Rules)',true);return}if(!res.ok)throw new Error('net');
     let meta=await res.json();
     if(!meta&&create){const r2=await fetch(url('m'),{method:'PUT',body:JSON.stringify({...(await enc({uygulama:'elden-defter'})),t:{'.sv':'timestamp'}})});if(!r2.ok)throw new Error('net');meta=true}
     if(!meta){S=null;showGate('Bu şifreyle bir defter bulunamadı. Harfleri kontrol edin.',true);return}
