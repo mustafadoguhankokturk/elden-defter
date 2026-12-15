@@ -57,6 +57,7 @@ header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
 .entry{padding-top:16px}
 #q{width:100%;min-height:64px;resize:none;border:2px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--card);font-size:18px;line-height:1.35;display:block}
 #q:focus{outline:none;border-color:var(--sky)}
+#q::placeholder,#fields input::placeholder{color:var(--mut);opacity:.6}
 .ex{font-size:14px;color:var(--mut);margin:8px 4px 0}
 #card{margin-top:12px;border:2px solid var(--line);border-radius:18px;padding:16px}
 #card.o{border-color:var(--or)}#card.i{border-color:var(--blue)}
@@ -81,8 +82,8 @@ header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
 .del{color:var(--red)!important}
 </style>
 <section class="entry w" aria-label="Yeni kayıt">
-  <textarea id="q" rows="2" enterkeyhint="done" placeholder="Ne oldu? Yazın ya da söyleyin" aria-label="Ne oldu?"></textarea>
-  <p class="ex" id="ex">Örnek: <i>Ahmet ustaya 15 bin verdim</i> · <i>Mehmet'ten 40 bin aldım</i></p>
+  <textarea id="q" rows="2" enterkeyhint="done" placeholder="Ne oldu? Örn: Ahmet ustaya 15 bin verdim, Kartal şantiye" aria-label="Ne oldu?"></textarea>
+  <p class="ex" id="ex">Yazın ya da klavyedeki mikrofona söyleyin. Kişi, tutar ve şantiye/iş adını yazmanız yeterli.<br>Örnek: <i>Mehmet beyden 40 bin havale aldım, Pendik işi</i></p>
   <div id="card" hidden>
     <div id="ask" hidden><div class="ask">Para verdiniz mi, aldınız mı?</div></div>
     <div class="two" id="yon" hidden><button class="o" id="yOut" aria-pressed="false">↑ Verdim</button><button class="i" id="yIn" aria-pressed="false">↓ Aldım</button></div>
@@ -92,12 +93,12 @@ header h1{font-size:15px;font-weight:600;margin:0 0 8px;opacity:.85}
       <div id="cMeta"></div>
     </div>
     <div id="fields" hidden>
-      <label>Kişi<input id="fK" list="dlK" autocomplete="off"></label>
+      <label>Kişi<input id="fK" list="dlK" autocomplete="off" placeholder="Örn: Ahmet usta"></label>
       <label>Tutar<span class="amt"><input id="fT" inputmode="decimal" autocomplete="off"><select id="fP" aria-label="Para birimi"><option value="TL">₺</option><option value="USD">$</option><option value="EUR">€</option></select></span></label>
       <label>Nasıl ödendi<select id="fO"><option>Nakit</option><option>Havale/EFT</option><option>Çek</option><option>Senet</option><option>Kart</option><option>Diğer</option></select></label>
-      <label>Şantiye / iş (isteğe bağlı)<input id="fS" list="dlS" autocomplete="off"></label>
+      <label>Şantiye / iş (isteğe bağlı)<input id="fS" list="dlS" autocomplete="off" placeholder="Örn: Kartal şantiye"></label>
       <label>Tarih<input id="fD" type="date"></label>
-      <label>Not (isteğe bağlı)<input id="fN" autocomplete="off"></label>
+      <label>Not (isteğe bağlı)<input id="fN" autocomplete="off" placeholder="Örn: çimento parası"></label>
     </div>
     <div class="act"><button class="btn main" id="save" disabled>Kaydet</button><button class="btn ghost" id="fix">Düzelt</button></div>
     <div class="act2" id="act2" hidden><button class="btn ghost" id="cancel">Vazgeç</button><button class="btn ghost del" id="del">Sil</button></div>
@@ -288,7 +289,7 @@ function parse(raw,known){
   if(ks){R.santiye=ks.name;if(ks.end<L.length&&!used[ks.end]&&/^(şantiye|inşaat|proje|site)/.test(L[ks.end]))used[ks.end]=true}
   else L.forEach((w,i)=>{
     if(R.santiye||used[i])return;
-    if(/^(şantiye|inşaat|proje|blok)/.test(w)&&i>0&&!used[i-1]&&isWord(i-1)&&!STOP.has(L[i-1])){
+    if(/^(şantiye|inşaat|proje|blok|iş|işi|işinde|işine|işinden)$|^(şantiye|inşaat|proje)/.test(w)&&i>0&&!used[i-1]&&isWord(i-1)&&!STOP.has(L[i-1])){
       R.santiye=/^blok/.test(w)?cap(toks[i-1]+' blok'):cap(toks[i-1].replace(/['’].*$/,''));used[i]=used[i-1]=true}
   });
   let hint=null;
