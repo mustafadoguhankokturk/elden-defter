@@ -129,10 +129,33 @@ nav.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:14px}
 .chip button{border:0;background:none;cursor:pointer;min-width:30px;min-height:30px;font-size:16px}
 main{padding-bottom:90px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 8px}
+.chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#10223a;font-weight:600}
+.rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0 6px}
+.rk div{background:var(--card);border-radius:14px;padding:12px 14px}
+.rk span{font-size:13px;color:var(--mut)}.rk b{display:block;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.rk .o b{color:var(--ord)}.rk .i b{color:var(--skyd)}
+.rep h3{font-size:18px;margin:26px 0 6px}
+.bars{display:grid;gap:8px}
+.br{display:grid;grid-template-columns:minmax(64px,120px) minmax(0,1fr);gap:4px 10px;align-items:center;font-size:13px}
+.br .l{color:var(--mut)}
+.br .bb{display:grid;gap:3px}
+.br .bb i{display:block;height:10px;border-radius:5px;min-width:2px}
+.br .bb .o{background:var(--or)}.br .bb .i{background:var(--skyd)}
+.br .v{grid-column:2;color:var(--mut)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:start;font-weight:600;color:var(--mut);font-size:12px;padding:6px 6px;border-bottom:1px solid var(--line)}
+table.t td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td.n,table.t th.n{text-align:end;white-space:nowrap}
+table.t tr[data-g]{cursor:pointer}table.t tr[data-g]:hover td{background:var(--card)}
+.dr{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.dr label{display:grid;font-size:13px;color:var(--mut);gap:2px}
+.dr input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);font-size:16px}
 </style>
 <main class="w">
   <nav class="tabs" role="tablist">
     <button role="tab" data-t="bugun" aria-selected="true">Bugün</button>
+    <button role="tab" data-t="rapor" aria-selected="false">Rapor</button>
     <button role="tab" data-t="kisi" aria-selected="false">Kişiler</button>
     <button role="tab" data-t="santiye" aria-selected="false">Şantiyeler</button>
     <button role="tab" data-t="tum" aria-selected="false">Tüm kayıtlar</button>
@@ -333,7 +356,7 @@ const LKEY='eldenDefter.v1';
 let db=null,me='',mode='local';
 const recs=new Map();
 const names={};
-let tab='bugun',filt={q:'',kisi:'',santiye:'',ay:''};
+let tab='bugun',filt={q:'',kisi:'',santiye:'',ay:''},per={k:'ay',from:'',to:''};
 let yon='o',editId=null;
 const touched=new Set();
 const F={kisi:$('fK'),tutar:$('fT'),para:$('fP'),odeme:$('fO'),santiye:$('fS'),tarih:$('fD'),not:$('fN')};
@@ -458,14 +481,15 @@ function render(){
     h=td.length?'<div class="tools"><button class="btn sm" id="copyDay">Günün özetini kopyala (WhatsApp için)</button></div>'+td.map(r=>rowH(r)).join(''):'<p class="empty">Bugün henüz kayıt yok. Yukarıya ilk kaydı yazın.</p>';
     const prev=all().filter(r=>r.tarih!==today()).slice(0,5);
     if(prev.length)h+='<div class="day"><span>Önceki son kayıtlar</span></div>'+prev.map(r=>rowH(r,true)).join('');
-  }else if(tab==='kisi')h=groupH('kisi','kişi');
+  }else if(tab==='rapor')h=reportH();
+  else if(tab==='kisi')h=groupH('kisi','kişi');
   else if(tab==='santiye')h=groupH('santiye','şantiye / iş');
   else{
     const months=[...new Set(all().map(r=>(r.tarih||'').slice(0,7)).filter(Boolean))];
     const list=filtered(),fs=sums(list);
     h='<div class="tools"><input id="fq" type="search" placeholder="Ara: isim, not, tutar…" value="'+esc(filt.q)+'"><select id="fk">'+opts(k.kisi,filt.kisi,'Tüm kişiler')+'</select><select id="fs">'+opts(k.santiye,filt.santiye,'Tüm şantiyeler')+'</select><select id="fa"><option value="">Tüm aylar</option>'+months.map(m=>'<option value="'+m+'"'+(m===filt.ay?' selected':'')+'>'+esc(monthName(m))+'</option>').join('')+'</select></div>'
      +'<p class="tot">'+list.length+' kayıt · Verilen <b>'+esc(fmtSide(fs,'o'))+'</b> · Alınan <b>'+esc(fmtSide(fs,'i'))+'</b> · Kasa <b>'+esc(fmtKasa(fs))+'</b></p>'
-     +'<div class="tools"><button class="btn sm" id="csv">Excel’e indir</button><button class="btn sm ghost" id="copyList">Listeyi kopyala</button>'+(filt.q||filt.kisi||filt.santiye||filt.ay?'<button class="btn sm ghost" id="clr">Filtreleri temizle</button>':'')+'</div>'
+     +'<div class="tools"><button class="btn sm" id="csv">CSV indir</button><button class="btn sm ghost" id="copyList">Listeyi kopyala</button>'+(filt.q||filt.kisi||filt.santiye||filt.ay?'<button class="btn sm ghost" id="clr">Filtreleri temizle</button>':'')+'</div>'
      +(list.length?listByDay(list):'<p class="empty">Bu filtreye uyan kayıt yok.</p>');
   }
   const fq=document.activeElement&&document.activeElement.id==='fq';
@@ -497,6 +521,137 @@ function fileDl(name,text,type){
 }
 function download(){const list=filtered();fileDl('elden-defter-'+today()+'.csv',csv(list),'text/csv;charset=utf-8')}
 
+/* report */
+const PER=[['ay','Bu ay'],['gecen','Geçen ay'],['yil','Bu yıl'],['tum','Tümü'],['ozel','Tarih aralığı']];
+function range(){
+  const d=new Date(),y=d.getFullYear(),m=d.getMonth();
+  if(per.k==='ay')return [ymd(new Date(y,m,1)),ymd(new Date(y,m+1,0))];
+  if(per.k==='gecen')return [ymd(new Date(y,m-1,1)),ymd(new Date(y,m,0))];
+  if(per.k==='yil')return [y+'-01-01',y+'-12-31'];
+  if(per.k==='ozel')return [per.from||'0000-01-01',per.to||'9999-12-31'];
+  return ['0000-01-01','9999-12-31'];
+}
+function perLabel(){
+  const [a,b]=range();
+  if(per.k==='ay'||per.k==='gecen')return monthName(a.slice(0,7));
+  if(per.k==='yil')return a.slice(0,4)+' yılı';
+  if(per.k==='ozel')return (per.from?dShort(per.from):'Başlangıç')+' – '+(per.to?dShort(per.to):'bugün');
+  return 'Tüm kayıtlar';
+}
+const dShort=s=>{const [y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const inRange=()=>{const [a,b]=range();return all().filter(r=>r.tarih>=a&&r.tarih<=b)};
+function grp(list,fn){
+  const g=new Map();
+  for(const r of list){const v=(fn(r)||'').trim()||'—';const k=lo(v);if(!g.has(k))g.set(k,{name:v,list:[]});g.get(k).list.push(r)}
+  return [...g.values()].map(x=>({...x,s:sums(x.list)}));
+}
+const tlOut=x=>(x.s.TL||{o:0}).o, tlIn=x=>(x.s.TL||{i:0}).i;
+function netLine(s){return Object.keys(s).map(p=>{const n=s[p].o-s[p].i;return n>0?money(n,p)+' fazla verildi':n<0?money(-n,p)+' fazla alındı':''}).filter(Boolean).join(', ')||'denk'}
+function tableH(rows,key,head){
+  if(!rows.length)return '<p class="empty">Kayıt yok.</p>';
+  return '<table class="t"><thead><tr><th>'+head+'</th><th class="n">Verilen</th><th class="n">Alınan</th></tr></thead><tbody>'+rows.map(x=>
+    '<tr'+(key&&x.name!=='—'?' data-g="'+key+'" data-v="'+esc(x.name)+'"':'')+'><td><b style="font-weight:600">'+esc(x.name==='—'?'(yazılmamış)':x.name)+'</b><br><span style="font-size:12px;color:var(--mut)">'+x.list.length+' kayıt · '+esc(netLine(x.s))+'</span></td><td class="n">'+esc(fmtSide(x.s,'o')).replace(' + ','<br>+ ')+'</td><td class="n">'+esc(fmtSide(x.s,'i')).replace(' + ','<br>+ ')+'</td></tr>').join('')+'</tbody></table>';
+}
+function timeRows(list){
+  const [a,b]=range();
+  const months=new Set(list.map(r=>r.tarih.slice(0,7)));
+  const byDay=months.size<=1;
+  const rows=grp(list,r=>byDay?r.tarih:r.tarih.slice(0,7)).sort((x,y)=>x.name.localeCompare(y.name));
+  return {byDay,rows};
+}
+function reportH(){
+  const list=inRange(),s=sums(list);
+  let h='<div class="rep"><div class="chips">'+PER.map(([k,l])=>'<button data-per="'+k+'" aria-pressed="'+(per.k===k)+'">'+l+'</button>').join('')+'</div>';
+  if(per.k==='ozel')h+='<div class="dr"><label>Başlangıç<input type="date" id="pf" value="'+esc(per.from)+'"></label><label>Bitiş<input type="date" id="pt" value="'+esc(per.to)+'"></label></div>';
+  h+='<p class="tot"><b>'+esc(perLabel())+'</b> · '+list.length+' kayıt</p>';
+  h+='<div class="rk"><div class="o"><span>Verilen</span><b>'+esc(fmtSide(s,'o'))+'</b></div><div class="i"><span>Alınan</span><b>'+esc(fmtSide(s,'i'))+'</b></div><div><span>Kasa farkı</span><b>'+esc(fmtKasa(s))+'</b></div></div>';
+  h+='<div class="tools"><button class="btn sm" id="xlsx">Excel raporu</button><button class="btn sm ghost" id="copyRep">Raporu kopyala</button></div>';
+  if(!list.length)return h+'<p class="empty">Bu dönemde kayıt yok.</p></div>';
+  const {byDay,rows}=timeRows(list);
+  const mx=Math.max(1,...rows.map(x=>Math.max(tlOut(x),tlIn(x))));
+  h+='<h3>'+(byDay?'Günlere göre':'Aylara göre')+'</h3><div class="bars">'+rows.map(x=>'<div class="br"><span class="l">'+esc(byDay?dShort(x.name).slice(0,5):monthName(x.name))+'</span><span class="bb"><i class="o" style="width:'+(tlOut(x)/mx*100)+'%"></i><i class="i" style="width:'+(tlIn(x)/mx*100)+'%"></i></span><span class="v">Verilen '+esc(fmtSide(x.s,'o'))+' · Alınan '+esc(fmtSide(x.s,'i'))+'</span></div>').join('')+'</div>';
+  const byOut=(a,b)=>tlOut(b)+tlIn(b)-(tlOut(a)+tlIn(a));
+  h+='<h3>Kişilere göre</h3><p class="tot">Bir kişiye dokunun, o kişinin tüm hareketleri açılır.</p>'+tableH(grp(list,r=>r.kisi).sort(byOut),'kisi','Kişi');
+  h+='<h3>Şantiyelere göre</h3>'+tableH(grp(list,r=>r.santiye).sort(byOut),'santiye','Şantiye / iş');
+  h+='<h3>Ödeme şekline göre</h3>'+tableH(grp(list,r=>r.odeme).sort(byOut),'','Ödeme');
+  return h+'</div>';
+}
+function reportText(){
+  const list=inRange(),s=sums(list);
+  const g=(fn)=>grp(list,fn).sort((a,b)=>tlOut(b)+tlIn(b)-(tlOut(a)+tlIn(a))).map(x=>'- '+(x.name==='—'?'(yazılmamış)':x.name)+': verilen '+fmtSide(x.s,'o')+', alınan '+fmtSide(x.s,'i')).join('\n');
+  return 'Elden defter raporu · '+perLabel()+'\nVerilen: '+fmtSide(s,'o')+'\nAlınan: '+fmtSide(s,'i')+'\nKasa farkı: '+fmtKasa(s)+'\n\nKişilere göre:\n'+g(r=>r.kisi)+'\n\nŞantiyelere göre:\n'+g(r=>r.santiye);
+}
+
+/* xlsx (no library) */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const [name,text] of files){
+    const nb=enc.encode(name),db=enc.encode(text),crc=crc32(db);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true);h.setUint32(18,db.length,true);h.setUint32(22,db.length,true);h.setUint16(26,nb.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),nb,db);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,0,true);c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true);c.setUint32(20,db.length,true);c.setUint32(24,db.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nb);
+    off+=30+nb.length+db.length;
+  }
+  const cs=cen.reduce((a,b)=>a+b.length,0);
+  const e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xe=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'');
+function colL(i){let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function sheetXml(rows,widths){
+  const cols='<cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols>';
+  const body=rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{
+    if(v===null||v===undefined||v==='')return '';
+    const ref=colL(ci)+(ri+1);const bold=v&&v.b;const val=bold?v.v:v;
+    if(typeof val==='number')return '<c r="'+ref+'" s="'+(bold?3:2)+'"><v>'+val+'</v></c>';
+    return '<c r="'+ref+'" t="inlineStr"'+(bold?' s="1"':'')+'><is><t xml:space="preserve">'+xe(val)+'</t></is></c>'}).join('')+'</row>').join('');
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+cols+'<sheetData>'+body+'</sheetData></worksheet>';
+}
+function makeXlsx(){
+  const list=inRange(),B=v=>({b:1,v});
+  const gRows=(fn,head)=>{
+    const out=[[B(head),B('Para'),B('Verilen'),B('Alınan'),B('Net (verilen − alınan)'),B('Kayıt sayısı')]];
+    grp(list,fn).sort((a,b)=>tlOut(b)+tlIn(b)-(tlOut(a)+tlIn(a))).forEach(x=>Object.keys(x.s).forEach(p=>out.push([x.name==='—'?'(yazılmamış)':x.name,p,x.s[p].o,x.s[p].i,x.s[p].o-x.s[p].i,x.list.filter(r=>(r.para||'TL')===p).length])));
+    const s=sums(list);Object.keys(s).forEach(p=>out.push([B('TOPLAM'),B(p),B(s[p].o),B(s[p].i),B(s[p].o-s[p].i),B(list.filter(r=>(r.para||'TL')===p).length)]));
+    return out;
+  };
+  const s=sums(list);
+  const ozet=[[B('Elden defter raporu')],['Dönem',perLabel()],['Hazırlanma',new Date().toLocaleString('tr-TR')],['Kayıt sayısı',list.length],[],[B('Para'),B('Verilen'),B('Alınan'),B('Kasa farkı (alınan − verilen)')]];
+  Object.keys(s).forEach(p=>ozet.push([p,s[p].o,s[p].i,s[p].i-s[p].o]));
+  const months=[[B('Ay'),B('Para'),B('Verilen'),B('Alınan'),B('Net (verilen − alınan)'),B('Kayıt sayısı')]];
+  grp(list,r=>r.tarih.slice(0,7)).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>Object.keys(x.s).forEach(p=>months.push([monthName(x.name),p,x.s[p].o,x.s[p].i,x.s[p].o-x.s[p].i,x.list.filter(r=>(r.para||'TL')===p).length])));
+  const kay=[[B('Tarih'),B('Kişi'),B('Yön'),B('Tutar'),B('Para'),B('Ödeme'),B('Şantiye / iş'),B('Not')]];
+  list.slice().reverse().forEach(r=>kay.push([dShort(r.tarih),r.kisi,r.yon==='i'?'Alındı':'Verildi',r.tutar,r.para||'TL',r.odeme,r.santiye,r.not]));
+  const sheets=[['Özet',sheetXml(ozet,[24,22,18,28])],['Kişiler',sheetXml(gRows(r=>r.kisi,'Kişi'),[26,8,16,16,22,12])],['Şantiyeler',sheetXml(gRows(r=>r.santiye,'Şantiye / iş'),[26,8,16,16,22,12])],['Aylar',sheetXml(months,[20,8,16,16,22,12])],['Kayıtlar',sheetXml(kay,[12,24,10,14,7,12,20,34])]];
+  const ns='http://schemas.openxmlformats.org/';
+  const files=[
+    ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((x,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="'+ns+'package/2006/relationships"><Relationship Id="rId1" Type="'+ns+'officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="'+ns+'spreadsheetml/2006/main" xmlns:r="'+ns+'officeDocument/2006/relationships"><sheets>'+sheets.map((x,i)=>'<sheet name="'+x[0]+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="'+ns+'package/2006/relationships">'+sheets.map((x,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+ns+'officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="'+ns+'officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="'+ns+'spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/></cellXfs></styleSheet>'],
+    ...sheets.map((x,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',x[1]])
+  ];
+  return zip(files);
+}
+async function shareXlsx(){
+  const blob=makeXlsx();
+  const name='Elden defter raporu - '+perLabel().replace(/[^\p{L}\p{N} ._-]/gu,'-')+'.xlsx';
+  const file=new File([blob],name,{type:blob.type});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&/android|iphone|ipad|ipod/i.test(navigator.userAgent)){await navigator.share({files:[file],title:name});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+
 /* events */
 $('q').addEventListener('input',fillFromText);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!$('save').disabled)save()}});
@@ -510,6 +665,10 @@ $('del').onclick=()=>editId&&remove(editId);
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){tab=b.dataset.t;render()}});
 $('ex').addEventListener('click',e=>{const b=e.target.closest('button[data-ex]');if(b){$('q').value=b.dataset.ex;fillFromText();$('q').focus()}});
 $('view').addEventListener('click',e=>{
+  const pb=e.target.closest('button[data-per]');if(pb){per.k=pb.dataset.per;render();return}
+  const tr=e.target.closest('tr[data-g]');if(tr){filt={q:'',kisi:'',santiye:'',ay:''};filt[tr.dataset.g]=tr.dataset.v;if(per.k==='ay'||per.k==='gecen')filt.ay=range()[0].slice(0,7);tab='tum';render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8,behavior:'smooth'});return}
+  if(e.target.id==='xlsx'){shareXlsx();return}
+  if(e.target.id==='copyRep'){copy(reportText());return}
   const r=e.target.closest('.row');if(r){startEdit(r.dataset.id);return}
   const g=e.target.closest('.bal');if(g){filt={q:'',kisi:'',santiye:'',ay:''};filt[g.dataset.g]=g.dataset.v;tab='tum';render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8,behavior:'smooth'});return}
   const id=e.target.id;
@@ -519,7 +678,7 @@ $('view').addEventListener('click',e=>{
   else if(id==='clr'){filt={q:'',kisi:'',santiye:'',ay:''};render()}
 });
 $('view').addEventListener('input',e=>{if(e.target.id==='fq'){filt.q=e.target.value;render()}});
-$('view').addEventListener('change',e=>{const m={fk:'kisi',fs:'santiye',fa:'ay'}[e.target.id];if(m){filt[m]=e.target.value;render()}});
+$('view').addEventListener('change',e=>{if(e.target.id==='pf'||e.target.id==='pt'){per[e.target.id==='pf'?'from':'to']=e.target.value;render();return}const m={fk:'kisi',fs:'santiye',fa:'ay'}[e.target.id];if(m){filt[m]=e.target.value;render()}});
 
 $('today').textContent=dLong(today());
 F.tarih.value=today();
