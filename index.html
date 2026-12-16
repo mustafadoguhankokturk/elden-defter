@@ -1789,7 +1789,7 @@ async function login(pw){
     const a=await deriveAcc(pw);
     let e;try{e=await api(aurl(a.aid))}catch(err){if(err.perm){showGate('Veritabanı izinleri güncel değil. (Kurulum: Firebase → Rules)',true);return}throw err}
     if(!e||!e.w){showGate('Bu şifre bulunamadı. Harfleri kontrol edin.',true);return}
-    if(e.x){showGate('Bu şifre iptal edilmiş. Defteri kullanan birinden yeni şifre isteyin.',true);return}
+    if(e.x){showGate('Bu şifre değiştirilmiş, artık geçmiyor. Yeni şifre, şifreyi değiştirdiğiniz telefonda duruyor: orada Menü → Şifre ve cihazlar → Şifremi göster. Kendinize mail attıysanız mailinizde “Elden defter” diye aratın.',true);return}
     let inner;try{inner=await dec(e.w,a.w)}catch(x){showGate('Bu şifre bulunamadı.',true);return}
     const mine=e=>['s1','s2','s3'].some(k=>e[k]===devId);
     if(!mine(e)){
