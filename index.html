@@ -88,7 +88,8 @@ header h1{font-size:15px;font-weight:600;margin:0;opacity:.85;flex:1}
     <h2 style="font-size:24px;margin:24px 0 6px">Önce telefona ekleyin</h2>
     <ol style="font-size:17px;padding-left:22px;line-height:1.6">
       <li>Alttaki adres çubuğunda <b>≡</b> ya da <b>•••</b> düğmesine dokunun. (Eski iPhone'larda doğrudan <b>Paylaş</b> düğmesi: kare ve yukarı ok.)</li>
-      <li><b>Paylaş</b>'a dokunun, listeyi aşağı kaydırıp <b>Ana Ekrana Ekle</b>'yi seçin. Görmezseniz <b>Daha Fazla</b>'ya bakın.</li>
+      <li><b>Ana Ekrana Ekle</b>'ye dokunun (menüde yoksa önce <b>Paylaş</b>'a dokunup listede arayın).</li>
+      <li>Aşağıdan bir pencere açılır. Sağ üstteki <b>Ekle</b>'ye dokunun.</li>
       <li>Ana ekranda çıkan <b>Elden defter</b>'i açın ve şifrenizi yapıştırın.</li>
     </ol>
     <p class="small">Şifreniz (kopyalandı):</p>
@@ -1883,7 +1884,7 @@ const inApp=/; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\//i.test(UA);
 const iosNotSafari=isIOS&&/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|WhatsApp/i.test(UA);
 function instText(){
   if(standalone)return 'Uygulama bu telefonda zaten ekli.';
-  if(isIOS)return iosNotSafari?'Telefona eklemek için bu sayfayı <b>Safari</b>’de açın. Sonra adres çubuğundaki <b>≡</b> ya da <b>•••</b> → <b>Paylaş</b> → <b>Ana Ekrana Ekle</b>.':'Telefona ekleyin: alttaki adres çubuğunda <b>≡</b> ya da <b>•••</b> düğmesine basın → <b>Paylaş</b> → aşağı kaydırıp <b>Ana Ekrana Ekle</b>. (Bu yazının kendisi düğme değil.)';
+  if(isIOS)return iosNotSafari?'Telefona eklemek için bu sayfayı <b>Safari</b>’de açın. Sonra adres çubuğundaki <b>≡</b> ya da <b>•••</b> → <b>Paylaş</b> → <b>Ana Ekrana Ekle</b>.':'Telefona ekleyin: alttaki adres çubuğunda <b>≡</b> ya da <b>•••</b> → <b>Ana Ekrana Ekle</b> (menüde yoksa önce <b>Paylaş</b>). Aşağıdan bir pencere açılır: sağ üstteki <b>Ekle</b>’ye basın.';
   if(inApp)return 'Bu sayfa WhatsApp’ın içinde açıldı, buradan eklenmez. Sağ üstteki <b>⋮</b> → <b>Tarayıcıda aç</b> ya da <b>Chrome’da aç</b> deyin, sonra yine buraya bakın.';
   if(isSamsung)return 'Telefona ekleyin: alttaki <b>≡</b> menü → <b>Sayfayı ekle</b> (ya da <b>Sayfa ekle</b>) → <b>Ana ekran</b>';
   if(/android/i.test(UA))return 'Telefona ekleyin: sağ üstte <b>⋮</b> → <b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>. Bu seçenek yoksa önce <b>⋮</b> → <b>Chrome’da aç</b> deyin.';
