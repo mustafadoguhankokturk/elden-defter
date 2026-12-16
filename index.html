@@ -87,8 +87,8 @@ header h1{font-size:15px;font-weight:600;margin:0;opacity:.85;flex:1}
   <div class="w" id="ios" hidden>
     <h2 style="font-size:24px;margin:24px 0 6px">Önce telefona ekleyin</h2>
     <ol style="font-size:17px;padding-left:22px;line-height:1.6">
-      <li>Alttaki <b>Paylaş</b> düğmesine dokunun (kare ve yukarı ok).</li>
-      <li><b>Ana Ekrana Ekle</b>'yi seçin.</li>
+      <li>Alttaki adres çubuğunda <b>≡</b> ya da <b>•••</b> düğmesine dokunun. (Eski iPhone'larda doğrudan <b>Paylaş</b> düğmesi: kare ve yukarı ok.)</li>
+      <li><b>Paylaş</b>'a dokunun, listeyi aşağı kaydırıp <b>Ana Ekrana Ekle</b>'yi seçin. Görmezseniz <b>Daha Fazla</b>'ya bakın.</li>
       <li>Ana ekranda çıkan <b>Elden defter</b>'i açın ve şifrenizi yapıştırın.</li>
     </ol>
     <p class="small">Şifreniz (kopyalandı):</p>
@@ -370,6 +370,7 @@ function numTok(w){
 }
 const isNumWord=w=>w in NW||/^(yüz|bin|milyon|buçuk)/.test(w)||!!numTok(w);
 function readAmount(L,used){
+  const cands=[];
   for(let s=0;s<L.length;s++){
     if(used[s])continue;
     const w=L[s];
@@ -388,9 +389,16 @@ function readAmount(L,used){
       break;
     }
     const val=Math.round((total+cur)*100)/100;
-    if(val>0){for(let k=s;k<e;k++)used[k]=true;return {tutar:val,para}}
+    if(val>0){
+      let unit=!!para||L.slice(s,e).some(t=>/^(bin|milyon)/.test(t)||(numTok(t)||{}).mul>1);
+      if(!para&&e<L.length){const c=curOf(L[e]);if(c&&/^(tl|₺|lira|dolar|usd|\$|euro|€|avro)/.test(L[e]))unit=true}
+      cands.push({s,e,tutar:val,para,unit});s=e-1;
+    }
   }
-  return null;
+  const pick=cands.find(c=>c.unit)||cands[0];
+  if(!pick)return null;
+  for(let k=pick.s;k<pick.e;k++)used[k]=true;
+  return {tutar:pick.tutar,para:pick.para};
 }
 function matchKnown(L,used,list){
   const sorted=[...list].filter(Boolean).sort((a,b)=>b.length-a.length);
@@ -437,6 +445,14 @@ function parse(raw,known){
       if(m&&+m[1]>=1&&+m[1]<=31&&+m[2]>=1&&+m[2]<=12&&!/^(bin|milyon|k$|tl|lira|dolar|euro)/.test(L[i+1]||'')){
         dates.push({y:m[3]?+(m[3].length===2?'20'+m[3]:m[3]):null,m:+m[2],d:+m[1]});used[i]=true}}
   });
+  const LBL=/^(parsel|ada|pafta|blok|daire|kat|no|nolu|numara|numaralı|sokak|sk|cadde|cd|dükkan|villa|kapı|plaka|bina|konut|lot)/;
+  let lbl=null;
+  L.forEach((w,i)=>{
+    if(used[i]||!/^\d+$/.test(w))return;
+    const nx=L[i+1]||'',pv=L[i-1]||'';
+    if(LBL.test(nx)&&!/^(bin|milyon)/.test(nx)){used[i]=used[i+1]=true;if(/^(parsel|ada|blok|villa|bina|lot)/.test(nx))lbl=(lbl?lbl+' ':'')+toks[i]+' '+cap(toks[i+1].replace(/['’].*$/,''))}
+    else if(LBL.test(pv)&&!used[i-1]&&!(L[i+1]&&/^(bin|milyon|tl|lira|₺)/.test(L[i+1]))){used[i]=used[i-1]=true;if(/^(parsel|ada|blok|villa|bina|lot)/.test(pv))lbl=(lbl?lbl+' ':'')+cap(toks[i-1])+' '+toks[i]}
+  });
   const a=readAmount(L,used);
   if(a){R.tutar=a.tutar;if(a.para)R.para=a.para}
   for(const [ws,name] of BANKW){
@@ -474,6 +490,7 @@ function parse(raw,known){
     if(/^(şantiye|inşaat|proje|blok)/.test(w)&&i>0&&!used[i-1]&&isWord(i-1)&&!STOP.has(L[i-1])){
       R.santiye=/^blok/.test(w)?cap(toks[i-1]+' blok'):cap(toks[i-1].replace(/['’].*$/,''));used[i]=used[i-1]=true;siteIdx.add(i-1);siteIdx.add(i)}
   });
+  if(!R.santiye&&lbl)R.santiye=lbl;
   let hint=null;
   const kp=matchKnown(L,used,known.kisi);
   if(kp){R.kisi=kp.name;hint=sufDir(kp.rest)}
@@ -1866,7 +1883,7 @@ const inApp=/; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\//i.test(UA);
 const iosNotSafari=isIOS&&/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|WhatsApp/i.test(UA);
 function instText(){
   if(standalone)return 'Uygulama bu telefonda zaten ekli.';
-  if(isIOS)return iosNotSafari?'Telefona eklemek için bu sayfayı <b>Safari</b>’de açın. Sonra alttaki <b>Paylaş</b> düğmesi → <b>Ana Ekrana Ekle</b>.':'Telefona uygulama gibi ekleyin: alttaki <b>Paylaş</b> düğmesi → <b>Ana Ekrana Ekle</b>';
+  if(isIOS)return iosNotSafari?'Telefona eklemek için bu sayfayı <b>Safari</b>’de açın. Sonra adres çubuğundaki <b>≡</b> ya da <b>•••</b> → <b>Paylaş</b> → <b>Ana Ekrana Ekle</b>.':'Telefona ekleyin: alttaki adres çubuğunda <b>≡</b> ya da <b>•••</b> düğmesine basın → <b>Paylaş</b> → aşağı kaydırıp <b>Ana Ekrana Ekle</b>. (Bu yazının kendisi düğme değil.)';
   if(inApp)return 'Bu sayfa WhatsApp’ın içinde açıldı, buradan eklenmez. Sağ üstteki <b>⋮</b> → <b>Tarayıcıda aç</b> ya da <b>Chrome’da aç</b> deyin, sonra yine buraya bakın.';
   if(isSamsung)return 'Telefona ekleyin: alttaki <b>≡</b> menü → <b>Sayfayı ekle</b> (ya da <b>Sayfa ekle</b>) → <b>Ana ekran</b>';
   if(/android/i.test(UA))return 'Telefona ekleyin: sağ üstte <b>⋮</b> → <b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>. Bu seçenek yoksa önce <b>⋮</b> → <b>Chrome’da aç</b> deyin.';
