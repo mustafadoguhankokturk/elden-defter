@@ -1,0 +1,10 @@
+Şube;123;
+HesapNo;111111;
+IBAN;TR120004600123888000111111;
+Kullanılabilir Bakiye;-12000.00;
+Tarih Aralığı;15.11.2026-15.12.2026;
+Tarih;Tutar;Bakiye;Açıklama;
+20.11.2026;25.000,00 TL;13.000,00 TL;Mehmet Yılmaz gelen havale A blok;
+22.11.2026;-1.250,00 TL;11.750,00 TL;Ahmet Kaya EFT iskele kirası;
+25.11.2026;-8.400,00 TL;3.350,00 TL;Betoncu Ltd havale;
+01.12.2026;-15.350,00 TL;-12.000,00 TL;Hasan Demir FAST ödeme;
