@@ -15,7 +15,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--mut:light-dark(#5b6b7e,#97a9bf);--sky:#4fb3e8;--blue:light-dark(#1a78b0,#7cc8f0);--or:#ff7a1a;--red:light-dark(#c25200,#ff9a4d);--line:light-dark(#e3e9f0,#1d3048);--card:light-dark(#f2f7fb,#112238);--band:light-dark(#4fb3e8,#123352)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--sky);outline-offset:2px}
@@ -896,7 +896,7 @@ function render(){
      +(pj.length?'<h3>İşler</h3>'+pj.map(jobCard).join('')+'<h3>Ödemeler</h3>':'')
      +'<p class="note">'+list.length+' kayıt. Düzeltmek için kayda dokunun.</p>'+byDay(list);
   }else if(tab==='bugun'){
-    h=(S&&!S.ilk&&!mailDone()?mailBoxH():'')+(S&&S.ilk?'<div class="mig"><span><b>Defterinizi size özel yapın.</b> Bu şifreyi defteri kuran kişi de biliyor. Yeni şifre alırsanız sadece siz bilirsiniz.</span><div class="two"><button data-a="pwOwn">Yeni şifre al</button><button data-a="pwLater">Sonra</button></div></div>':'')
+    h=(S&&!S.ilk&&!mailDone()?mailBoxH():'')+(S&&S.ilk?'<div class="mig"><span><b>Defterinizi size özel yapın.</b> Bu şifreyi defteri kuran kişi de biliyor. Yeni şifre alırsanız sadece siz bilirsiniz.</span><div class="two"><button data-a="pwOwn">'+(rmArm==='own'?'Emin misiniz? Tekrar dokunun':'Yeni şifre al')+'</button><button data-a="pwLater">Sonra</button></div></div>':'')
      +(migN()?'<div class="mig"><span>Bu cihazda şifreden önce girilmiş <b>'+migN()+' kayıt</b> var. Ortak deftere eklensin mi?</span><div class="two"><button data-a="migY">Evet, ekle</button><button data-a="migN">Hayır</button></div></div>':'')
      +kasaH()+cekSoonH()
      +(td.length?'<h3 style="margin-top:22px">Bugünün kayıtları</h3>'+td.map(rowH).join(''):'<p class="empty">Bugün henüz kayıt yok.</p>');
@@ -1599,7 +1599,7 @@ $('view').addEventListener('click',e=>{
   else if(act==='mailOk'){lsSet('pwMail',S.aid);mailAsk=false;render();toast('Tamam, şifreniz mailinizde')}
   else if(act==='mailRe'){mailAsk=false;render()}
   else if(act==='mailAgain'){try{localStorage.removeItem(LKEY+'.pwMail')}catch(e){}mailAsk=false;render()}
-  else if(act==='pwOwn'){cihazlar=true;newDev=null;a.disabled=true;changePw().then(pw=>{newDev={pw};render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})}).catch(()=>{a.disabled=false;toast('Değiştirilemedi. İnternet bağlantısını kontrol edin.')})}
+  else if(act==='pwOwn'){if(rmArm!=='own'){rmArm='own';render();setTimeout(()=>{if(rmArm==='own'){rmArm=null;render()}},5000);return}rmArm=null;cihazlar=true;newDev=null;a.disabled=true;changePw().then(pw=>{newDev={pw};render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})}).catch(()=>{a.disabled=false;toast('Değiştirilemedi. İnternet bağlantısını kontrol edin.')})}
   else if(act==='pwLater'){S.ilk=false;render()}
   else if(act==='migY')migrate(true);
   else if(act==='migN')migrate(false);
