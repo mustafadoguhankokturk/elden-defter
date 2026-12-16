@@ -32,7 +32,8 @@ button{cursor:pointer}
 <body>
 
 <style>
-#inst{background:var(--ink);color:var(--bg);font-size:15px}
+#inst{background:var(--ink);color:var(--bg);font-size:16px;position:sticky;top:0;z-index:40}
+body.gated #inst{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:40;padding-bottom:env(safe-area-inset-bottom)}
 #inst .w{display:flex;gap:10px;align-items:center;padding-block:10px}
 #inst span{flex:1}
 #inst button{background:var(--or);color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:600}
@@ -1344,6 +1345,7 @@ function menuH(){
   const I=(a,t,d)=>'<button class="mi" data-a="'+a+'"><b>'+t+'</b><small>'+d+'</small></button>';
   return '<button class="back" id="back">‹ Geri</button><h2 class="ph">Menü</h2>'
    +I('ekstre','Banka ekstresi / hesap dökümü yükle','Kredi kartı ekstresi ya da hesap dökümü (PDF, Excel, CSV). Yazdıklarınla kendiliğinden eşleşir.')
+   +(standalone?'':I('inst','Telefona uygulama olarak ekle','Ana ekranda simgesi olsun, tek dokunuşla açılsın.'))
    +I('help','Nasıl kullanılır?','Kısa ve örnekli anlatım.')
    +(S?I('cihaz','Şifre ve cihazlar','Şifremi göster, şifreyi değiştir, kaç cihazda açık.'):'')
    +'<div class="bk"><h3>Yedek</h3><p>'+(S?'Kayıtlar şifreyle kilitlenip internette saklanır, cihazlarınızda kendiliğinden eşitlenir.':'Kayıtlar sadece bu telefonda durur.')+' İsterseniz ayrıca yedek dosyası alabilirsiniz.'+(bt?' Son yedek: '+esc(new Date(bt).toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))+'.':'')+'</p><div class="two"><button data-a="bak">Yedek al</button><button data-a="imp">Yedeği geri yükle</button></div>'+(S?'<button class="lnk" data-a="out" style="margin-top:10px;border:0;background:none;color:var(--red);min-height:44px;padding:0">'+(outArm?'Çıkmak için tekrar dokunun':'Bu cihazda defterden çık')+'</button>':'')+'</div>';
@@ -1431,7 +1433,7 @@ async function sendExcel(){
   toast('Excel dosyası indirildi (İndirilenler klasörü)');
 }
 async function showReport(id,kb){
-  $('rep').hidden=false;$('gate').hidden=true;
+  $('rep').hidden=false;$('gate').hidden=true;document.body.classList.remove('gated');
   try{
     const k=await crypto.subtle.importKey('raw',unb64url(kb),'AES-GCM',false,['decrypt']);
     const res=await fetch(DBU+'/p/'+id+'.json');if(!res.ok)throw 0;const v=await res.json();if(!v)throw 0;
@@ -1565,6 +1567,7 @@ $('view').addEventListener('click',e=>{
   if(act==='xlsx')sendExcel();
   else if(act==='wa')shareText(reportText());
   else if(act==='bak')backup();
+  else if(act==='inst')instNow();
   else if(act==='help'){yardim=true;render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop-8})}
   else if(act==='ekstre'){$('pdfIn').click()}
   else if(act==='exSave')ekstreSave();
@@ -1748,7 +1751,7 @@ function migrate(yes){
 async function start(sess){
   S={lid:sess.lid,raw:sess.raw,aid:sess.aid,ilk:!!sess.ilk,pw:sess.pw||'',key:await keyOf(sess.raw)};
   recs.clear();isler.clear();uyeler.clear();kasalar.clear();loadLocal();loadIs();loadKs();loadQ();
-  $('gate').hidden=true;resetForm();render();connect();flush();checkAccess();
+  document.body.classList.remove('gated');$('gate').hidden=true;resetForm();render();connect();flush();checkAccess();
 }
 async function checkAccess(){
   if(!S||!online)return;
@@ -1758,7 +1761,7 @@ async function checkAccess(){
   else if(!e.ilk&&S.ilk){S.ilk=false;render()}
 }
 function showGate(msg,err){
-  $('gate').hidden=false;$('gMsg').textContent=msg||'';$('gMsg').className=err?'err':'';
+  document.body.classList.add('gated');$('gate').hidden=false;$('gMsg').textContent=msg||'';$('gMsg').className=err?'err':'';
 }
 const FULL='Bu şifre zaten 3 cihazda kullanılıyor. Telefonunuz değiştiyse ya da kaybolduysa, defterinizin açık olduğu bir cihazdan Menü → Şifre ve cihazlar → Şifreyi değiştir.';
 async function login(pw){
@@ -1857,12 +1860,25 @@ async function boot(){
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let deferred=null;
-function showInst(msg,btn){if(standalone||lsGet('inst'))return;$('instMsg').innerHTML=msg;$('instBtn').hidden=!btn;$('inst').hidden=false}
-if(isIOS)showInst('Telefona uygulama gibi ekleyin: alttaki <b>Paylaş</b> düğmesi → <b>Ana Ekrana Ekle</b>',false);
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;showInst('Telefonun ana ekranına ekleyin',true)});
+const UA=navigator.userAgent;
+const isSamsung=/SamsungBrowser/i.test(UA);
+const inApp=/; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\//i.test(UA);
+const iosNotSafari=isIOS&&/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|WhatsApp/i.test(UA);
+function instText(){
+  if(standalone)return 'Uygulama bu telefonda zaten ekli.';
+  if(isIOS)return iosNotSafari?'Telefona eklemek için bu sayfayı <b>Safari</b>’de açın. Sonra alttaki <b>Paylaş</b> düğmesi → <b>Ana Ekrana Ekle</b>.':'Telefona uygulama gibi ekleyin: alttaki <b>Paylaş</b> düğmesi → <b>Ana Ekrana Ekle</b>';
+  if(inApp)return 'Bu sayfa WhatsApp’ın içinde açıldı, buradan eklenmez. Sağ üstteki <b>⋮</b> → <b>Tarayıcıda aç</b> ya da <b>Chrome’da aç</b> deyin, sonra yine buraya bakın.';
+  if(isSamsung)return 'Telefona ekleyin: alttaki <b>≡</b> menü → <b>Sayfayı ekle</b> (ya da <b>Sayfa ekle</b>) → <b>Ana ekran</b>';
+  if(/android/i.test(UA))return 'Telefona ekleyin: sağ üstte <b>⋮</b> → <b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>. Bu seçenek yoksa önce <b>⋮</b> → <b>Chrome’da aç</b> deyin.';
+  return 'Bilgisayara eklemek için adres çubuğunun sağındaki <b>yükle</b> simgesine basın.';
+}
+function showInst(msg,btn,force){if(standalone&&!force)return;if(!force){const t=+(lsGet('inst')||0);if(t&&Date.now()-t<3*864e5)return}$('instMsg').innerHTML=msg;$('instBtn').hidden=!btn;$('inst').hidden=false}
+function instNow(){if(deferred){deferred.prompt();deferred.userChoice.catch(()=>{}).then(()=>{deferred=null;$('inst').hidden=true});return}showInst(instText(),false,true);window.scrollTo({top:0,behavior:'smooth'})}
+if(isIOS)showInst(instText(),false);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;showInst('Telefonun ana ekranına ekleyin, uygulama gibi açılsın',true)});
 $('instBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('inst').hidden=true};
-$('instX').onclick=()=>{$('inst').hidden=true;lsSet('inst','1')};
-if(!isIOS&&!standalone&&/android/i.test(navigator.userAgent))setTimeout(()=>{if(!deferred)showInst('Telefona ekleyin: sağ üstte <b>⋮</b> → <b>Ana ekrana ekle</b>',false)},2500);
+$('instX').onclick=()=>{$('inst').hidden=true;lsSet('inst',String(Date.now()))};
+if(!isIOS&&!standalone&&/android/i.test(UA))setTimeout(()=>{if(!deferred)showInst(instText(),false)},2500);
 if('serviceWorker' in navigator){
   const hadCtrl=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl&&!reloaded&&!$('q').value.trim()&&!editId){reloaded=true;location.reload()}});
